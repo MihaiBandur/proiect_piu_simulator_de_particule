@@ -20,7 +20,7 @@ Stadiu testat: fereastra principala cu paleta de porti; zona de circuit si histo
 | Foarte mare | 608 × 531 px (inainte) | titlurile grupurilor din paleta sunt taiate („Porti pe un qub…”) |
 | Foarte mare | 626 × 531 px (dupa) | – |
 
-Capturi: `capturi/redimensionare_inainte.png` si `capturi/redimensionare_dupa.png`.
+Capturi: `capturi/redimensionare/redimensionare_inainte.png` si `capturi/redimensionare/redimensionare_dupa.png`.
 
 **Cauza.** Panoul paletei avea politica de dimensiune `Fixed` si o latime minima fixa, setata cu `setMinimumWidth(160)`.
 O latime minima setata explicit inlocuieste minimul pe care layout-ul il calculeaza din continut.
@@ -43,28 +43,29 @@ Stadiu testat: toate panourile reale (paleta cu Toffoli, zona de circuit, histog
 | Mare | 596 × 518 px | – | 378 × 155 px |
 | Foarte mare | 626 × 566 px | – | 378 × 151 px |
 
-Capturi: `capturi/redimensionare_minim_5qubiti.png` (minim, text Foarte mare) si `capturi/redimensionare_pornire_5qubiti.png` (fereastra de pornire, 1100 × 720 px, inainte de corectura).
+Capturi: `capturi/redimensionare/redimensionare_minim_5qubiti.png` (minim, text Foarte mare) si `capturi/redimensionare/redimensionare_pornire_5qubiti.png` (fereastra de 1100 × 720 px, inainte de corectura).
 
 **Rezultate.**
 
 - Nu apare text taiat si nu se suprapun widget-uri la nicio marime de text; paleta isi pastreaza latimea calculata din continut (125, 148, respectiv 178 px).
 - Circuitul si histograma nu se taie: cand nu incap, apar bare de derulare (zona de circuit si histograma cu 32 de stari).
 - La dimensiunea minima, zona de circuit arata doar circa un qubit, restul se vede prin derulare.
-- Chiar la fereastra de pornire, cu 5 qubiti, zona de circuit primeste 272 px in inaltime, desi are nevoie de 382 px; q4 se vede doar prin derulare. Cauza: panoul Statistics isi pastreaza mereu inaltimea preferata (circa 284 px), chiar si cand histograma are spatiu liber.
+- La fereastra de 1100 × 720 px, cu 5 qubiti, zona de circuit primeste 272 px in inaltime, desi are nevoie de 382 px; q4 se vede doar prin derulare. Cauza: panoul Statistics isi pastreaza mereu inaltimea preferata (circa 284 px), chiar si cand histograma are spatiu liber.
 
 **Corectura.**
 
 - panoul Statistics nu avea factor de intindere, asa ca layout-ul ii pastra mereu inaltimea preferata, iar tot spatiul ramas mergea la circuit;
 - zona de circuit si panoul Statistics primesc acum factorii de intindere 2 si 1 (`addWidget(..., stretch)`), deci spatiul vertical se imparte 2:1 intre ele;
-- la fereastra de pornire, cu 5 qubiti, zona de circuit primeste 355 px in loc de 272 px si se vad toti qubitii; histograma primeste o bara de derulare mica;
-- pe fereastra maximizata (1920 × 1008 px) incap fara derulare toti cei 5 qubiti, la Normal si la Foarte mare, iar histograma creste si ea (294 px);
+- la fereastra de 1100 × 720 px, cu 5 qubiti, zona de circuit primeste acum 355 px in loc de 272 px;
+- la scalarea 100%, cu fereastra maximizata, se vad toti cei 5 qubiti si histograma, fara derulare;
+- la scalarea 150%, cu fereastra maximizata, panoul Statistics scade de la circa 400 px la circa 255 px pe ecran, iar zona de circuit primeste diferenta; spatiul ecranului nu ajunge insa pentru toti cei 5 qubiti, iar circuitul se deruleaza (vezi testul de scalare);
 - dimensiunea minima a ferestrei a ramas aceeasi, iar textul nu se taie la nicio marime.
 
-Captura: `capturi/redimensionare_pornire_5qubiti_dupa.png`.
+Capturi, fereastra maximizata la 150%: `capturi/raport_intermediar/figura1_fereastra.png` (inainte) si `capturi/redimensionare/redimensionare_5qubiti_dupa.png` (dupa); la 100%: `capturi/scalare/maximizat_100.png`.
 
 ## Concluzie
 
 Dimensiunea minima a ferestrei nu se fixeaza manual cu o valoare constanta: ea rezulta din `minimumSizeHint()`-ul panourilor si se adapteaza la marimea textului (intre 573 × 506 si 626 × 566 px).
-Fereastra porneste la 1100 × 720 px.
+Fereastra porneste maximizata, iar la restaurare revine la dimensiunea calculata din continut (`sizeHint()`).
 
 Spatiul vertical se imparte 2:1 intre zona de circuit si panoul Statistics.

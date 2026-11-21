@@ -63,7 +63,7 @@ if __name__ == "__main__":
     window = MainWindow()
     model = CircuitModel(app)
     connectModel(model, window)
-    window.resize(1100, 720)
-    window.show()
+    window.resize(window.sizeHint())
+    window.showMaximized()
 
     sys.exit(app.exec())

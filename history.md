@@ -8,7 +8,7 @@ Commit-urile cu mesaje vagi („modificare”, „ceva”) sunt descrise după c
 
 ---
 
-## Pe scurt (la 05.11.2026)
+## Pe scurt (la 22.11.2026)
 
 - **Tema:** simulator de circuite cuantice (până la 5 qubiți), cu interfață grafică în **Python + PySide6**.
   Repository-ul se numește încă `proiect_piu_simulator_de_particule`, de la tema inițială (vezi commit-ul `3bbcaf4`).
@@ -20,7 +20,8 @@ Commit-urile cu mesaje vagi („modificare”, „ceva”) sunt descrise după c
   numărul de qubiți, starea inițială |0⟩/|1⟩, Run cu histograma și tabelul de rezultate, iconițele SVG din toolbar și meniuri,
   salvarea și deschiderea circuitelor (JSON, cu verificarea fișierelor corupte), dialogul „Circuit nou”,
   simbolul de măsurare și linia clasică.
-- **Ce lipsește:** logarea, diacriticele din interfață, documentarea. Tooltip-urile din circuit și evidențierea porții respinse sunt făcute în [Etapa 10](#etapa-10--task-urile-rămase-ale-lui-matei-19-noiembrie-2026-necomis), necomise.
+- **Ce lipsește:** logarea, diacriticele din interfață, o parte din documentare. Tooltip-urile din circuit și evidențierea porții respinse sunt făcute în [Etapa 10](#etapa-10--task-urile-rămase-ale-lui-matei-19-noiembrie-2026-necomis), necomise.
+- **Fereastra:** pornește maximizată, iar spațiul vertical se împarte 2:1 între circuit și Statistics ([Etapa 12](#etapa-12--task-urile-preluate-de-cosette-de-la-mihai-21-noiembrie-2026-necomis), necomisă).
 
 ### Echipa
 
@@ -276,6 +277,7 @@ Lucru făcut de Mihai împreună cu Claude Code: integrarea porții Toffoli și 
 **Observat pe 05.11, nereparat:** panoul Statistics ia mereu 284 px în înălțime, chiar și gol.
 La fereastra implicită (1100 × 720), zona de circuit primește 310 px, iar de la 4 qubiți are nevoie de derulare verticală (cere 349 px la 4 qubiți și 418 px la 5).
 Problema vine din Etapa 7; o soluție posibilă este un `QSplitter` între circuit și rezultate.
+**Reparat în Etapa 12** cu factori de întindere 2:1 între circuit și Statistics.
 
 **Fișiere atinse:** nou `ui/new_circuit_dialog.py`; modificate `circuit/gate.py`, `circuit/quantum_circuit.py`, `circuit/circuit_model.py`, `simulation/simulator.py`, `main.py`, `test_logic.py`, `ui/circuit_view.py`, `ui/gate_palette.py`, `ui/main_window.py`, `ui/style.py`, `docs/glosar.md`, `history.md`.
 Matei trebuie anunțat că `numpy` a fost scos din poarta lui și că zona de circuit s-a schimbat. Cosette trebuie anunțată pentru paletă, fereastră, glosar și dialogul nou.
@@ -310,6 +312,61 @@ Lucru făcut cu Claude Code, peste commit-ul `53b07ed` al Cosettei. Între Etapa
 
 **Fișiere atinse:** `ui/circuit_view.py`, `ui/style.py`, `main.py`, `history.md`.
 
+### Etapa 11 — Finisarea părții Cosettei (19 noiembrie 2026, Cosette, commit `53b07ed`)
+
+Lucru făcut cu Claude, înainte de Etapa 10 (Etapa 10 pornește de la acest commit). Descris aici ulterior.
+
+| Commit | Data | Autor | Mesaj | Ce conține |
+| --- | --- | --- | --- | --- |
+| `53b07ed` | 19.11 | Cosette | Finisare taskuri Cosette (conform curs) | curățarea fișierelor Cosettei, afișarea rezultatelor în convenția IBM, documentele din `docs/` actualizate, capturile raportului intermediar |
+
+**Curățarea fișierelor Cosettei**, pe varianta cea mai nouă (inclusiv ce adăugase Mihai):
+- scopul: cod scurt, cu puține comentarii, care folosește doar ce se poate justifica din curs sau din raportul inițial;
+- comportamentul a rămas același: capturile ferestrei sunt identice pixel cu pixel cu cele de dinainte, iar `test_logic.py` trece;
+- `ui/gate_palette.py`: scoase `changeEvent`, getter-ii și metoda `buttons()` nefolosite, `mouseReleaseEvent` (doar apela clasa de bază), cursorul în formă de mână; `sizeHint()` și `minimumSizeHint()` folosesc o singură funcție; tooltip-ul nu mai folosește HTML;
+- `ui/style.py` (secțiunea Cosettei): scoase valorile nefolosite (`SPACING_L`, `SPACING_XL`, `GATE_SINGLE_WIDTH_FACTOR`, `isColorblindMode()`) și resturile panourilor provizorii (`placeholderQss()` și culorile lor);
+- `ui/main_window.py`: scos codul panourilor provizorii și `_showStatusMessage()` (semnalele merg direct la `statusBar().showMessage`); dialogul Save / Discard / Cancel e în `_maybeSave()`, ca în exemplul din curs (C6);
+- `ui/new_circuit_dialog.py`: scoase setările care repetau valorile implicite (`setRowWrapPolicy`, `setFocus`, limitarea manuală a valorii) și tooltip-urile care repetau etichetele;
+- `ui/svg_icons.py`: motorul propriu de iconițe (`QIconEngine`, `QSvgRenderer`) este înlocuit cu `QIcon` încărcat direct din fișierul SVG (desenat tot vectorial); `ui/icons/run.svg` are culoarea albă în fișier.
+
+**Afișarea rezultatelor în convenția IBM / Qiskit** (`ui/results_view.py`):
+- q0 este acum bitul cel mai puțin semnificativ, ca în IBM Quantum Composer (de ex. X pe q0, cu 3 qubiți, dă starea 1, nu 4);
+- se schimbă doar afișarea (`bits[::-1]` în `rankResults`); modelul și semnalul `resultsReady` dau în continuare biții cu q0 primul.
+
+**Documentare** (`docs/`):
+- `docs/ierarhie_widgeturi.dot` și imaginea lui: zona de circuit și panoul de rezultate reale în locul panourilor provizorii, plus butonul `CCX`;
+- `docs/test_redimensionare.md`: testul refăcut pe aplicația integrată, fără diacritice;
+- `docs/glosar.md`: fără diacritice;
+- `docs/capturi/raport_intermediar/`: cele 5 figuri ale raportului intermediar.
+
+### Etapa 12 — Task-urile preluate de Cosette de la Mihai (21 noiembrie 2026, necomis)
+
+Lucru făcut cu Claude. Cosette a preluat două task-uri din lista lui Mihai, apropiate de partea ei (fereastra, layout-ul, evaluarea interfeței), în schimbul task-urilor ei făcute de Mihai (iconițele SVG, dialogul „Circuit nou”).
+**Nu este încă în niciun commit.**
+
+**Înălțimea panoului Statistics** (`ui/main_window.py`, `ui/style.py`):
+- problema din „Observat pe 05.11” (Etapa 9): Statistics nu avea factor de întindere, așa că își păstra mereu înălțimea preferată, iar tot spațiul rămas mergea la circuit;
+- circuitul și Statistics primesc acum factorii de întindere `CIRCUIT_STRETCH = 2` și `STATISTICS_STRETCH = 1`, deci spațiul vertical se împarte 2:1;
+- la 1100 × 720, cu 5 qubiți, circuitul primește 355 px în loc de 272 px; la 100%, maximizat, încap toți cei 5 qubiți;
+- la scalări mari (150%, 175% pe un ecran 1920 × 1080), ecranul nu ajunge pentru toți cei 5 qubiți, iar circuitul se derulează;
+- documentat în `docs/test_redimensionare.md`.
+
+**Testul la factori de scalare** (`docs/test_scalare.md`, nou; `main.py`):
+- capturi pe Windows la 100%, 150% și 175% (200% nu e disponibil pe ecranul de test), cu fereastra maximizată și restaurată;
+- textul și iconițele rămân clare la toate scalările, nimic nu se taie;
+- problema găsită: fereastra pornea la 1100 × 720 fix, care nu încape pe 1920 × 1080 la 150% și nici pe 1366 × 768;
+- corectura, în `main.py`: `window.resize(window.sizeHint())` în loc de `window.resize(1100, 720)` și `window.showMaximized()` în loc de `window.show()`.
+  Fereastra pornește maximizată și revine la restaurare la dimensiunea calculată din conținut.
+
+**Capturile** din `docs/capturi/` sunt organizate pe foldere: `redimensionare/`, `scalare/`, `raport_intermediar/`; `ierarhie_widgeturi.png` rămâne direct în `capturi/`.
+
+**Verificare:** `test_logic.py` trece. Separat, fără fereastră vizibilă: înălțimile panourilor la 1100 × 720 și maximizat, cu 3 și cu 5 qubiți, la Normal și la Foarte mare; dimensiunea minimă a ferestrei (neschimbată), fără text tăiat; pornirea maximizată și restaurarea la `sizeHint()`.
+
+**Observat, nereparat:** la textul „Foarte mare”, cifra din `QSpinBox`-ul „Qubiti” din toolbar nu se mai vede (Windows; vezi Figura 3 din raportul intermediar).
+
+**Fișiere atinse:** `ui/main_window.py`, `ui/style.py`, `main.py`, `docs/test_redimensionare.md`, `docs/test_scalare.md` (nou), `docs/capturi/` (reorganizat, capturi noi), `history.md`.
+Mihai trebuie anunțat că `main.py` s-a schimbat și că task-urile „testele la scalare” și „înălțimea panoului Statistics” sunt făcute.
+
 ---
 
 ## Push-uri și pull-uri
@@ -340,7 +397,7 @@ Toate pull-urile au fost fast-forward. La 05.11.2026, `main` local și `origin/m
 
 | Fișier | Rol |
 | --- | --- |
-| `main.py` | pornește aplicația și leagă modelul de interfață (`connectModel`) |
+| `main.py` | pornește aplicația (maximizată) și leagă modelul de interfață (`connectModel`) |
 | `circuit/circuit_model.py` | modelul MVC: semnale, comenzi, validare, undo/redo, Run, salvarea și încărcarea (formatul fișierului) |
 | `circuit/quantum_circuit.py`, `circuit/qubit.py`, `circuit/gate.py` | structura circuitului, porțile și `GATE_TYPES` (inclusiv Toffoli), limitele de qubiți și de pași |
 | `simulation/` | `Matrix`, `Simulator` (vectori de stare, porți pe oricâți qubiți, măsurare prin proiectori), `SimulationResult` |
@@ -351,7 +408,7 @@ Toate pull-urile au fost fast-forward. La 05.11.2026, `main` local și `origin/m
 | `ui/results_view.py` | panoul Statistics: histograma și tabelul de rezultate |
 | `ui/svg_icons.py`, `ui/icons/` | iconițele SVG ale acțiunilor, desenate vectorial |
 | `ui/style.py` | ghidul de stil (culori, fonturi, spațieri, stiluri de desenare) |
-| `docs/` | glosarul, testul de redimensionare, diagrama ierarhiei de widget-uri |
+| `docs/` | glosarul, testul de redimensionare, testul de scalare, diagrama ierarhiei de widget-uri; capturile în `docs/capturi/` (`redimensionare/`, `scalare/`, `raport_intermediar/`) |
 | `diagram.uml` | diagrama UML inițială; **învechită** (PyQt6, clasele vechi `CircuitWidget`, `GatesWidget`, fără Toffoli și fără fișiere) |
 | `test_logic.py` | testele logicii și ale modelului (`python test_logic.py`) |
 
@@ -368,8 +425,8 @@ Python-ul de sistem nu are PySide6, iar `numpy` nu este o dependență a proiect
 - **Mihai:**
   - logarea: timpul de construire a circuitului, numărul de erori și numărul de undo-uri;
   - convențiile Qt în clasele vechi (`getGates()`, `getState()` etc.);
-  - documentarea: UML actualizat (cu Toffoli, salvarea și dialogul nou), diagrama de secvență, chestionarul, testele la scalare;
-  - înălțimea panoului Statistics (vezi „Observat pe 05.11” din Etapa 9).
+  - documentarea: UML actualizat (cu Toffoli, salvarea și dialogul nou), diagrama de secvență, chestionarul;
+  - ~~testele la scalare~~, ~~înălțimea panoului Statistics~~: preluate și făcute de Cosette în Etapa 12.
 - **Matei:**
   - ~~porțile în coordonate locale~~, ~~tooltip pe circuit~~, ~~evidențierea porții din `validationError`~~: făcute în Etapa 10;
   - de verificat în PDF dacă se cer și alte stiluri `QPen` decât `DashLine`, `RoundCap`, `RoundJoin` și linia dublă;
@@ -377,8 +434,8 @@ Python-ul de sistem nu are PySide6, iar `numpy` nu este o dependență a proiect
 - **Cosette:**
   - diacritice în textele din interfață, ca în glosar, inclusiv în dialogul „Circuit nou” și în descrierea porții Toffoli;
   - justificarea designului în raport;
-  - refacerea testului de redimensionare după integrare; paleta are acum și butonul `CCX`.
-    Observat pe 04.11: la o fereastră de circa 800 px, panoul paletei primește 120 px față de un minim de 125 px, iar titlul „Porti pe un qubit” se taie. Problema exista și înainte de Etapa 7.
+  - ~~refacerea testului de redimensionare după integrare~~: făcută în Etapa 11; problema din 04.11 (titlul „Porti pe un qubit” tăiat la circa 800 px) nu mai apare;
+  - cifra din spinbox-ul „Qubiti” nu se vede la textul „Foarte mare” (Etapa 12);
   - dacă PDF-ul cere mai multe dialoguri cu `QFormLayout`, un candidat este „Preferințe” (mărimea textului, paleta pentru daltonism).
 - **Toți:** câte un branch pentru fiecare persoană (acum toată lumea lucrează pe `main`) și șablonul raportului.
 
