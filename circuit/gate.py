@@ -76,7 +76,7 @@ class ToffoliGate(Gate):
 
 
 class MeasureGate(Gate):
-    NAME, SYMBOL = "Masurare", "M"
+    NAME, SYMBOL = "Măsurare", "M"
 
     def _createMatrix(self):
         # masurarea nu este o operatie unitara; simulatorul foloseste proiectorii

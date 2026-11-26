@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
 
 from ui import style
 
-EMPTY_TEXT = "Apasa Run pentru a simula circuitul si a vedea rezultatele."
+EMPTY_TEXT = "Apasă Run pentru a simula circuitul și a vedea rezultatele."
 EQUAL_TOLERANCE = 1e-9  # probabilitati egale pana la erorile de rotunjire
 
 
@@ -232,7 +232,7 @@ class ResultsView(QWidget):
 
         # comutatorul (tab-urile Types); ordinea tab-urilor este ordinea paginilor din stiva
         self.typesTabs = QTabBar(self)
-        self.typesTabs.addTab("Histograma")
+        self.typesTabs.addTab("Histogramă")
         self.typesTabs.addTab("Tabel")
         self.typesTabs.setToolTip("Alege cum vezi rezultatele: histograma sau tabelul cu valorile exacte.")
 

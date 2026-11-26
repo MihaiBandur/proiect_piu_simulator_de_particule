@@ -14,19 +14,19 @@ ROLE_CONTROLLED = "controlled"
 ROLE_MEASURE = "measure"
 
 PALETTE_GATES = [
-    ("H", "Hadamard", ROLE_SINGLE, "Pune qubitul intr-o superpozitie egala de |0⟩ si |1⟩."),
-    ("X", "Pauli-X", ROLE_SINGLE, "Inverseaza starea qubitului: |0⟩ devine |1⟩ si invers."),
-    ("Y", "Pauli-Y", ROLE_SINGLE, "Rotatie de 180° in jurul axei Y."),
-    ("Z", "Pauli-Z", ROLE_SINGLE, "Schimba semnul componentei |1⟩."),
-    ("CX", "CNOT", ROLE_CONTROLLED, "Inverseaza qubitul tinta daca qubitul de control este |1⟩."),
-    ("CCX", "Toffoli", ROLE_CONTROLLED, "Inverseaza qubitul tinta daca ambii qubiti de control sunt |1⟩."),
-    ("M", "Masurare", ROLE_MEASURE, "Masoara qubitul si obtine rezultatul 0 sau 1."),
+    ("H", "Hadamard", ROLE_SINGLE, "Pune qubitul într-o superpoziție egală de |0⟩ și |1⟩."),
+    ("X", "Pauli-X", ROLE_SINGLE, "Inversează starea qubitului: |0⟩ devine |1⟩ și invers."),
+    ("Y", "Pauli-Y", ROLE_SINGLE, "Rotație de 180° în jurul axei Y."),
+    ("Z", "Pauli-Z", ROLE_SINGLE, "Schimbă semnul componentei |1⟩."),
+    ("CX", "CNOT", ROLE_CONTROLLED, "Inversează qubitul țintă dacă qubitul de control este |1⟩."),
+    ("CCX", "Toffoli", ROLE_CONTROLLED, "Inversează qubitul țintă dacă ambii qubiți de control sunt |1⟩."),
+    ("M", "Măsurare", ROLE_MEASURE, "Măsoară qubitul și obține rezultatul 0 sau 1."),
 ]
 
 GROUP_TITLES = {
-    ROLE_SINGLE: "Porti pe un qubit",
-    ROLE_CONTROLLED: "Porti controlate",
-    ROLE_MEASURE: "Masurare",
+    ROLE_SINGLE: "Porți pe un qubit",
+    ROLE_CONTROLLED: "Porți controlate",
+    ROLE_MEASURE: "Măsurare",
 }
 
 ROLE_COLOR_NAMES = {

@@ -82,47 +82,47 @@ def formatCircuitJson(data):
 def circuitFromDict(data):
     """(qubitCount, gates, initialStates) din continutul unui fisier. Ridica CircuitFileError."""
     if not isinstance(data, dict) or data.get("format") != FILE_FORMAT:
-        raise CircuitFileError("nu este un circuit salvat de aceasta aplicatie.")
+        raise CircuitFileError("nu este un circuit salvat de această aplicație.")
     if not _isInt(data.get("version")) or data.get("version") != FILE_VERSION:
-        raise CircuitFileError(f"versiunea fisierului ({data.get('version')}) nu este cunoscuta.")
+        raise CircuitFileError(f"versiunea fișierului ({data.get('version')}) nu este cunoscută.")
 
     qubitCount = data.get("qubits")
     if not _isInt(qubitCount) or not MIN_QUBITS <= qubitCount <= MAX_QUBITS:
-        raise CircuitFileError(f"numarul de qubiti trebuie sa fie intre {MIN_QUBITS} si {MAX_QUBITS}.")
+        raise CircuitFileError(f"numărul de qubiți trebuie să fie între {MIN_QUBITS} și {MAX_QUBITS}.")
 
     states = data.get("initialStates")
     if (not isinstance(states, list) or len(states) != qubitCount
             or not all(_isInt(s) and s in (0, 1) for s in states)):
-        raise CircuitFileError("fiecare qubit trebuie sa aiba starea initiala 0 sau 1.")
+        raise CircuitFileError("fiecare qubit trebuie să aibă starea inițială 0 sau 1.")
 
     items = data.get("gates")
     if not isinstance(items, list):
-        raise CircuitFileError("lista de porti lipseste.")
+        raise CircuitFileError("lista de porți lipsește.")
     circuit = QuantumCircuit(qubitCount)
     for index, item in enumerate(items, start=1):
         if not isinstance(item, dict):
-            raise CircuitFileError(f"poarta {index} nu este descrisa corect.")
+            raise CircuitFileError(f"poarta {index} nu este descrisă corect.")
         symbol, qubits, column = item.get("symbol"), item.get("qubits"), item.get("column")
         gateType = GATE_TYPES.get(symbol) if isinstance(symbol, str) else None
         if gateType is None:
-            raise CircuitFileError(f"poarta {index} ({symbol}) nu exista.")
+            raise CircuitFileError(f"poarta {index} ({symbol}) nu există.")
         if not isinstance(qubits, list) or not all(_isInt(q) for q in qubits) or not _isInt(column):
-            raise CircuitFileError(f"poarta {index} ({symbol}) are qubitii sau pasul scrisi gresit.")
+            raise CircuitFileError(f"poarta {index} ({symbol}) are qubiții sau pasul scriși greșit.")
         gate = gateType(qubits, column)
         if not circuit.isValidGate(gate):
             raise CircuitFileError(
-                f"poarta {index} ({gate.name}) nu incape in circuit: qubiti gresiti sau pas in afara "
+                f"poarta {index} ({gate.name}) nu încape în circuit: qubiți greșiți sau pas în afara "
                 f"intervalului 1-{MAX_COLUMNS}."
             )
         if not circuit.addGate(gate):
-            raise CircuitFileError(f"poarta {index} ({gate.name}) se suprapune cu alta poarta la pasul {column + 1}.")
+            raise CircuitFileError(f"poarta {index} ({gate.name}) se suprapune cu altă poartă la pasul {column + 1}.")
     return qubitCount, circuit.getGates(), states
 
 
 # ----------------------------------------------------------------- comenzi de undo
 class AddGateCommand(QUndoCommand):
     def __init__(self, model, gate):
-        super().__init__(f"Plaseaza poarta {gate.name}")
+        super().__init__(f"Plasează poarta {gate.name}")
         self._model = model
         self._gate = gate
 
@@ -135,7 +135,7 @@ class AddGateCommand(QUndoCommand):
 
 class RemoveGateCommand(QUndoCommand):
     def __init__(self, model, gate):
-        super().__init__(f"Sterge poarta {gate.name}")
+        super().__init__(f"Șterge poarta {gate.name}")
         self._model = model
         self._gate = gate
 
@@ -148,7 +148,7 @@ class RemoveGateCommand(QUndoCommand):
 
 class MoveGateCommand(QUndoCommand):
     def __init__(self, model, gate, qubits, column):
-        super().__init__(f"Muta poarta {gate.name}")
+        super().__init__(f"Mută poarta {gate.name}")
         self._model = model
         self._gate = gate
         self._old = (list(gate.qubits), gate.column)
@@ -163,7 +163,7 @@ class MoveGateCommand(QUndoCommand):
 
 class SetInitialStateCommand(QUndoCommand):
     def __init__(self, model, qubit, state):
-        super().__init__(f"Schimba starea initiala a qubitului q{qubit}")
+        super().__init__(f"Schimbă starea inițială a qubitului q{qubit}")
         self._model = model
         self._qubit = qubit
         self._old = model.initialState(qubit)
@@ -246,7 +246,7 @@ class CircuitModel(QObject):
     def addGate(self, symbol, qubits, column):
         gateType = GATE_TYPES.get(symbol)
         if gateType is None:
-            self.validationError.emit(None, f"Poarta {symbol} nu exista.")
+            self.validationError.emit(None, f"Poarta {symbol} nu există.")
             return
         gate = gateType(qubits, column)
         error = self._placementError(gate)
@@ -279,7 +279,7 @@ class CircuitModel(QObject):
     def clear(self):
         if self.gates():
             self._undoStack.push(
-                RestoreCommand(self, "Goleste circuitul", self.qubitCount(), [], self.initialStates())
+                RestoreCommand(self, "Golește circuitul", self.qubitCount(), [], self.initialStates())
             )
 
     @Slot(int)
@@ -287,22 +287,22 @@ class CircuitModel(QObject):
         if count == self.qubitCount():
             return
         if not MIN_QUBITS <= count <= MAX_QUBITS:
-            self.validationError.emit(None, f"Circuitul poate avea intre {MIN_QUBITS} si {MAX_QUBITS} qubiti.")
+            self.validationError.emit(None, f"Circuitul poate avea între {MIN_QUBITS} și {MAX_QUBITS} qubiți.")
             return
         # portile de pe qubitii eliminati dispar; qubitii noi pornesc din |0>
         gates = [g for g in self.gates() if all(q < count for q in g.qubits)]
         states = (self.initialStates() + [0] * count)[:count]
         self._undoStack.push(
-            RestoreCommand(self, f"Schimba numarul de qubiti la {count}", count, gates, states)
+            RestoreCommand(self, f"Schimbă numărul de qubiți la {count}", count, gates, states)
         )
 
     @Slot(int, int)
     def setInitialState(self, qubit, state):
         if not 0 <= qubit < self.qubitCount():
-            self.validationError.emit(None, f"Qubitul q{qubit} nu exista in circuit.")
+            self.validationError.emit(None, f"Qubitul q{qubit} nu există în circuit.")
             return
         if state not in (0, 1):
-            self.validationError.emit(None, "Starea initiala a unui qubit poate fi doar |0⟩ sau |1⟩.")
+            self.validationError.emit(None, "Starea inițială a unui qubit poate fi doar |0⟩ sau |1⟩.")
             return
         if state != self.initialState(qubit):
             self._undoStack.push(SetInitialStateCommand(self, qubit, state))
@@ -310,7 +310,7 @@ class CircuitModel(QObject):
     @Slot(int)
     def toggleInitialState(self, qubit):
         if not 0 <= qubit < self.qubitCount():
-            self.validationError.emit(None, f"Qubitul q{qubit} nu exista in circuit.")
+            self.validationError.emit(None, f"Qubitul q{qubit} nu există în circuit.")
             return
         self.setInitialState(qubit, 1 - self.initialState(qubit))
 
@@ -319,10 +319,10 @@ class CircuitModel(QObject):
         """Circuit gol, cu numarul de qubiti si starile initiale date; istoricul de undo se sterge."""
         states = [0] * qubitCount if initialStates is None else list(initialStates)
         if not MIN_QUBITS <= qubitCount <= MAX_QUBITS:
-            self.validationError.emit(None, f"Circuitul poate avea intre {MIN_QUBITS} si {MAX_QUBITS} qubiti.")
+            self.validationError.emit(None, f"Circuitul poate avea între {MIN_QUBITS} și {MAX_QUBITS} qubiți.")
             return
         if len(states) != qubitCount or any(s not in (0, 1) for s in states):
-            self.validationError.emit(None, "Fiecare qubit trebuie sa aiba starea initiala |0⟩ sau |1⟩.")
+            self.validationError.emit(None, "Fiecare qubit trebuie să aibă starea inițială |0⟩ sau |1⟩.")
             return
         self._undoStack.clear()
         self._restore(qubitCount, [], states)
@@ -333,7 +333,7 @@ class CircuitModel(QObject):
         """Scrie circuitul in fisier. Fisierul vechi ramane intact daca scrierea esueaza (QSaveFile)."""
         text = formatCircuitJson(circuitToDict(self.qubitCount(), self.gates(), self.initialStates()))
         # in mesaje apare doar numele fisierului: utilizatorul tocmai l-a ales in dialog
-        message = f"Circuitul nu a putut fi salvat in {os.path.basename(path)}."
+        message = f"Circuitul nu a putut fi salvat în {os.path.basename(path)}."
         file = QSaveFile(path)
         if not file.open(QIODevice.OpenModeFlag.WriteOnly):
             self.fileError.emit(f"{message}\n{file.errorString()}")
@@ -356,13 +356,13 @@ class CircuitModel(QObject):
                 data = json.load(file)
             qubitCount, gates, states = circuitFromDict(data)
         except CircuitFileError as error:
-            self.fileError.emit(f"Fisierul {name} nu poate fi deschis: {error}")
+            self.fileError.emit(f"Fișierul {name} nu poate fi deschis: {error}")
             return
         except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
-            self.fileError.emit(f"Fisierul {name} nu poate fi deschis: nu este un circuit salvat de aceasta aplicatie.")
+            self.fileError.emit(f"Fișierul {name} nu poate fi deschis: nu este un circuit salvat de această aplicație.")
             return
         except OSError as error:
-            self.fileError.emit(f"Fisierul {name} nu poate fi citit.\n{error.strerror or error}")
+            self.fileError.emit(f"Fișierul {name} nu poate fi citit.\n{error.strerror or error}")
             return
         # ca la un circuit nou: istoricul de undo incepe de la circuitul incarcat, care este cel salvat
         self._undoStack.clear()
@@ -392,18 +392,18 @@ class CircuitModel(QObject):
         """Mesajul pentru o plasare invalida, sau "" daca poarta poate fi plasata."""
         if len(gate.qubits) != gate.ARITY:
             if gate.ARITY == 1:
-                return f"Poarta {gate.name} se aplica pe un singur qubit."
-            return f"Poarta {gate.name} are nevoie de {gate.ARITY} qubiti."
+                return f"Poarta {gate.name} se aplică pe un singur qubit."
+            return f"Poarta {gate.name} are nevoie de {gate.ARITY} qubiți."
         if len(set(gate.qubits)) != len(gate.qubits):
             if gate.ARITY == 2:
-                return "Qubitul de control si qubitul tinta trebuie sa fie diferiti."
-            return f"Poarta {gate.name} are nevoie de {gate.ARITY} qubiti diferiti."
+                return "Qubitul de control și qubitul țintă trebuie să fie diferiți."
+            return f"Poarta {gate.name} are nevoie de {gate.ARITY} qubiți diferiți."
         if not 0 <= gate.column < MAX_COLUMNS or not all(0 <= q < self.qubitCount() for q in gate.qubits):
-            return f"Poarta {gate.name} trebuie plasata in interiorul circuitului."
+            return f"Poarta {gate.name} trebuie plasată în interiorul circuitului."
         for qubit in gate.qubits:
             other = self._circuit.gateAt(qubit, gate.column)
             if other is not None and other is not ignore:
-                return "Celula este ocupata de alta poarta."
+                return "Celula este ocupată de altă poartă."
         return ""
 
     # ------------------------------------------------------------- modificari (doar din comenzi)

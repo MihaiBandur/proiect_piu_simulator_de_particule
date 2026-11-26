@@ -14,22 +14,21 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QSizePolicy,
-    QSpinBox,
     QToolBar,
     QVBoxLayout,
     QWidget,
 )
 
-from circuit.quantum_circuit import DEFAULT_QUBITS, MAX_QUBITS, MIN_QUBITS
+from circuit.quantum_circuit import DEFAULT_QUBITS, MAX_QUBITS
 from ui import style
 from ui.circuit_view import CircuitView
 from ui.gate_palette import GatePalette
-from ui.new_circuit_dialog import NewCircuitDialog
+from ui.new_circuit_dialog import NewCircuitDialog, QubitSpinBox
 from ui.results_view import ResultsView
 from ui.svg_icons import icon
 
 APP_TITLE = "Simulator de circuite cuantice"
-FILE_FILTER = "Circuite cuantice (*.json);;Toate fisierele (*)"
+FILE_FILTER = "Circuite cuantice (*.json);;Toate fișierele (*)"
 STATUS_TIMEOUT_MS = 5000
 
 
@@ -55,29 +54,29 @@ class MainWindow(QMainWindow):
         self._createCentralArea()
         self._updateWindowTitle()
         self._applyAppearance()
-        self.statusBar().showMessage("Trage o poarta din paleta pe circuit.")
+        self.statusBar().showMessage("Trage o poartă din paletă pe circuit.")
 
     def _createActions(self):
         self.newAction = QAction("&Nou", self)
         self.newAction.setShortcut(QKeySequence.StandardKey.New)
         self.openAction = QAction("&Deschide...", self)
         self.openAction.setShortcut(QKeySequence.StandardKey.Open)
-        self.saveAction = QAction("&Salveaza", self)
+        self.saveAction = QAction("&Salvează", self)
         self.saveAction.setShortcut(QKeySequence.StandardKey.Save)
-        self.saveAsAction = QAction("Salveaza &ca...", self)
+        self.saveAsAction = QAction("Salvează &ca...", self)
         self.saveAsAction.setShortcut(QKeySequence.StandardKey.SaveAs)
-        self.exitAction = QAction("&Iesire", self)
+        self.exitAction = QAction("&Ieșire", self)
         self.exitAction.setShortcut(QKeySequence.StandardKey.Quit)
 
-        self.undoAction = QAction("&Anuleaza", self)
+        self.undoAction = QAction("&Anulează", self)
         self.undoAction.setShortcut(QKeySequence.StandardKey.Undo)
-        self.redoAction = QAction("&Refa", self)
+        self.redoAction = QAction("&Refă", self)
         self.redoAction.setShortcut(QKeySequence.StandardKey.Redo)
-        self.clearAction = QAction("&Goleste circuitul", self)
+        self.clearAction = QAction("&Golește circuitul", self)
 
         self.runAction = QAction("Run", self)
         self.runAction.setShortcut(QKeySequence("F5"))
-        self.runAction.setStatusTip("Simuleaza circuitul (F5)")
+        self.runAction.setStatusTip("Simulează circuitul (F5)")
 
         self.aboutAction = QAction("&Despre", self)
 
@@ -89,9 +88,9 @@ class MainWindow(QMainWindow):
         self.clearAction.setIcon(icon("clear"))
         self.runAction.setIcon(icon("run"))
 
-        self.colorblindAction = QAction("Paleta pentru &daltonism", self)
+        self.colorblindAction = QAction("Paletă pentru &daltonism", self)
         self.colorblindAction.setCheckable(True)
-        self.colorblindAction.setStatusTip("Foloseste culori usor de deosebit pentru persoanele cu daltonism")
+        self.colorblindAction.setStatusTip("Folosește culori ușor de deosebit pentru persoanele cu daltonism")
 
         # o singura marime de text bifata la un moment dat
         self.fontScaleGroup = QActionGroup(self)
@@ -134,7 +133,7 @@ class MainWindow(QMainWindow):
         viewMenu = self.menuBar().addMenu("&View")
         viewMenu.addAction(self.runAction)
         viewMenu.addSeparator()
-        fontMenu = viewMenu.addMenu("&Marime text")
+        fontMenu = viewMenu.addMenu("&Mărime text")
         fontMenu.addActions(self.fontScaleActions)
         viewMenu.addAction(self.colorblindAction)
 
@@ -151,11 +150,8 @@ class MainWindow(QMainWindow):
         self.runButton = self.toolBar.widgetForAction(self.runAction)
         self.toolBar.addSeparator()
 
-        self.toolBar.addWidget(QLabel("Qubiti:", self.toolBar))
-        self.qubitSpin = QSpinBox(self.toolBar)
-        self.qubitSpin.setRange(MIN_QUBITS, MAX_QUBITS)
-        self.qubitSpin.setValue(DEFAULT_QUBITS)
-        self.qubitSpin.setToolTip(f"Numarul de qubiti ai circuitului (intre {MIN_QUBITS} si {MAX_QUBITS})")
+        self.toolBar.addWidget(QLabel("Qubiți:", self.toolBar))
+        self.qubitSpin = QubitSpinBox(DEFAULT_QUBITS, self.toolBar)
         self.qubitSpin.valueChanged.connect(self.qubitCountChanged)
         self.toolBar.addWidget(self.qubitSpin)
         self.toolBar.addSeparator()
@@ -245,7 +241,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(message, STATUS_TIMEOUT_MS)
 
     def showFileError(self, message):
-        QMessageBox.warning(self, "Fisierul nu a putut fi folosit", message)
+        QMessageBox.warning(self, "Fișierul nu a putut fi folosit", message)
 
     def newCircuit(self):
         dialog = NewCircuitDialog(self.qubitSpin.value(), self)
@@ -268,7 +264,7 @@ class MainWindow(QMainWindow):
         return self._saveTo(self._currentFile)
 
     def saveAs(self):
-        path, _ = QFileDialog.getSaveFileName(self, "Salveaza circuitul", "circuit.json", FILE_FILTER)
+        path, _ = QFileDialog.getSaveFileName(self, "Salvează circuitul", "circuit.json", FILE_FILTER)
         if not path:
             return False
         return self._saveTo(path)
@@ -304,8 +300,8 @@ class MainWindow(QMainWindow):
         msgBox = QMessageBox(self)
         msgBox.setIcon(QMessageBox.Icon.Warning)
         msgBox.setWindowTitle(APP_TITLE)
-        msgBox.setText("Circuitul are modificari nesalvate.")
-        msgBox.setInformativeText("Vrei sa salvezi modificarile inainte sa continui?")
+        msgBox.setText("Circuitul are modificări nesalvate.")
+        msgBox.setInformativeText("Vrei să salvezi modificările înainte să continui?")
         msgBox.setStandardButtons(
             QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel
         )
@@ -318,8 +314,8 @@ class MainWindow(QMainWindow):
     def clearCircuit(self):
         answer = QMessageBox.question(
             self,
-            "Goleste circuitul",
-            "Toate portile vor fi sterse din circuit. Poti reveni cu Anuleaza (Ctrl+Z).\nGolesti circuitul?",
+            "Golește circuitul",
+            "Toate porțile vor fi șterse din circuit. Poți reveni cu Anulează (Ctrl+Z).\nGolești circuitul?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -337,6 +333,6 @@ class MainWindow(QMainWindow):
             self,
             f"Despre {APP_TITLE}",
             f"{APP_TITLE}\n"
-            f"Construieste circuite cuantice cu pana la {MAX_QUBITS} qubiti si vezi probabilitatile rezultatelor.\n\n"
+            f"Construiește circuite cuantice cu până la {MAX_QUBITS} qubiți și vezi probabilitățile rezultatelor.\n\n"
             "Proiect PIU - Bandur Mihai, Lupu Cosette, Mardare Matei",
         )

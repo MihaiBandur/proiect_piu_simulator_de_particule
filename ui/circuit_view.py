@@ -155,7 +155,7 @@ class CircuitView(QAbstractScrollArea):
         if symbol:
             name = GATE_INFO.get(symbol, (symbol, ROLE_SINGLE))[0]
             self.statusMessage.emit(
-                f"Poarta {name} selectata. Click pe circuit pentru a o plasa, Esc pentru a renunta."
+                f"Poarta {name} selectată. Click pe circuit pentru a o plasa, Esc pentru a renunța."
             )
         self.viewport().update()
 
@@ -327,12 +327,12 @@ class CircuitView(QAbstractScrollArea):
         name = GATE_INFO.get(symbol, (symbol, ROLE_SINGLE))[0]
         arity = self._arity(symbol)
         if self._qubitCount < arity:
-            return f"Poarta {name} are nevoie de cel putin {arity} qubiti."
+            return f"Poarta {name} are nevoie de cel puțin {arity} qubiți."
         for qubit in self._qubitsFor(symbol, row):
             if (col, qubit) in self._cells:
                 if qubit == row:
-                    return "Celula este ocupata de alta poarta."
-                return f"Poarta {name} are nevoie si de qubitul q{qubit}, ocupat la pasul {col + 1}."
+                    return "Celula este ocupată de altă poartă."
+                return f"Poarta {name} are nevoie și de qubitul q{qubit}, ocupat la pasul {col + 1}."
         return ""
 
     def _tryPlace(self, symbol, row, col):
@@ -367,11 +367,11 @@ class CircuitView(QAbstractScrollArea):
         name = GATE_INFO.get(gate.symbol, (gate.symbol, ROLE_SINGLE))[0]
         qubits = self._movedQubits(gate, row, newRow)
         if not all(0 <= q < self._qubitCount for q in qubits):
-            return f"Poarta {name} nu incape pe qubitii circuitului in aceasta pozitie."
+            return f"Poarta {name} nu încape pe qubiții circuitului în această poziție."
         for qubit in qubits:
             other = self._cells.get((newCol, qubit))
             if other is not None and other is not gate:
-                return "Celula este ocupata de alta poarta."
+                return "Celula este ocupată de altă poartă."
         return ""
 
     def _dragGrabbedGate(self, pos):
@@ -384,7 +384,7 @@ class CircuitView(QAbstractScrollArea):
         target = self._moveTarget
         invalid = target is not None and target != (row, col) and self._validateMove(gate, row, col, *target)
         self.viewport().setCursor(Qt.CursorShape.ForbiddenCursor if invalid else Qt.CursorShape.ClosedHandCursor)
-        hint = "Elibereaza butonul pentru a muta poarta, Esc pentru a renunta."
+        hint = "Eliberează butonul pentru a muta poarta, Esc pentru a renunța."
         if hint != self._lastHint:
             self._lastHint = hint
             self.statusMessage.emit(hint)
@@ -421,7 +421,7 @@ class CircuitView(QAbstractScrollArea):
             if pos.x() < self._labelW:
                 row = self._rowAtY(pos.y())
                 if row is not None:
-                    hint = f"Click pentru a schimba starea initiala a qubitului q{row}."
+                    hint = f"Click pentru a schimba starea inițială a qubitului q{row}."
                     shape = Qt.CursorShape.PointingHandCursor
             else:
                 cell = self._cellAt(pos)
@@ -433,7 +433,7 @@ class CircuitView(QAbstractScrollArea):
                 shape = Qt.CursorShape.ForbiddenCursor if self._validate(symbol, row, col) else Qt.CursorShape.CrossCursor
             elif gate is not None:
                 name = GATE_INFO.get(gate.symbol, (gate.symbol, ROLE_SINGLE))[0]
-                hint = f"Trage poarta {name} pentru a o muta. Click dreapta sau Delete o sterge."
+                hint = f"Trage poarta {name} pentru a o muta. Click dreapta sau Delete o șterge."
                 shape = Qt.CursorShape.OpenHandCursor
         self._hover = cell
         self.viewport().setCursor(shape)
@@ -465,7 +465,7 @@ class CircuitView(QAbstractScrollArea):
             if row is not None:
                 vs = self.verticalScrollBar().value()
                 rect = QRectF(0, self._y0 + row * self._cellH - vs, self._labelW, self._cellH)
-                text = (f"<b>Qubitul q{row}</b><br>Starea initiala: |{self._initialStates[row]}⟩"
+                text = (f"<b>Qubitul q{row}</b><br>Starea inițială: |{self._initialStates[row]}⟩"
                         f"<br>Click pentru a o schimba.")
         else:
             cell = self._cellAt(pos)
@@ -490,7 +490,7 @@ class CircuitView(QAbstractScrollArea):
             lines.append(description)
         if role == ROLE_CONTROLLED and len(gate.qubits) >= 2:
             *controls, target = gate.qubits
-            lines.append("Control: " + ", ".join(f"q{q}" for q in controls) + f" &nbsp;Tinta: q{target}")
+            lines.append("Control: " + ", ".join(f"q{q}" for q in controls) + f" &nbsp;Țintă: q{target}")
         else:
             lines.append("Qubit: " + ", ".join(f"q{q}" for q in gate.qubits))
         lines.append(f"Pasul {gate.column + 1}")

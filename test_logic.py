@@ -168,7 +168,7 @@ def test_model():
     model.addGate("CX", [0, 1], 1)
     assert events == [("added", "H", [0], 0), ("added", "CX", [0, 1], 1)]
     model.addGate("X", [0], 0)
-    assert events[-1] == ("error", "Celula este ocupata de alta poarta.")
+    assert events[-1] == ("error", "Celula este ocupată de altă poartă.")
     model.addGate("CX", [2, 2], 3)
     assert events[-1][0] == "error" and len(model.gates()) == 2
 
@@ -212,7 +212,7 @@ def test_model():
     model.addGate("CCX", [0, 1, 2], 0)
     assert layout() == [("CCX", [0, 1, 2], 0)]
     model.addGate("CCX", [0, 0, 1], 1)
-    assert events[-1] == ("error", "Poarta Toffoli are nevoie de 3 qubiti diferiti.")
+    assert events[-1] == ("error", "Poarta Toffoli are nevoie de 3 qubiți diferiți.")
     model.moveGate(0, 1, 4, 1)
     assert layout() == [("CCX", [0, 1, 2], 4)]
     model.moveGate(4, 0, 4, 1)          # ar iesi din circuit (q3)

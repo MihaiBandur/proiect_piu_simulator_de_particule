@@ -8,7 +8,7 @@ Commit-urile cu mesaje vagi („modificare”, „ceva”) sunt descrise după c
 
 ---
 
-## Pe scurt (la 22.11.2026)
+## Pe scurt (la 26.11.2026)
 
 - **Tema:** simulator de circuite cuantice (până la 5 qubiți), cu interfață grafică în **Python + PySide6**.
   Repository-ul se numește încă `proiect_piu_simulator_de_particule`, de la tema inițială (vezi commit-ul `3bbcaf4`).
@@ -20,8 +20,9 @@ Commit-urile cu mesaje vagi („modificare”, „ceva”) sunt descrise după c
   numărul de qubiți, starea inițială |0⟩/|1⟩, Run cu histograma și tabelul de rezultate, iconițele SVG din toolbar și meniuri,
   salvarea și deschiderea circuitelor (JSON, cu verificarea fișierelor corupte), dialogul „Circuit nou”,
   simbolul de măsurare și linia clasică.
-- **Ce lipsește:** logarea, diacriticele din interfață, o parte din documentare. Tooltip-urile din circuit și evidențierea porții respinse sunt făcute în [Etapa 10](#etapa-10--task-urile-rămase-ale-lui-matei-19-noiembrie-2026-necomis), necomise.
-- **Fereastra:** pornește maximizată, iar spațiul vertical se împarte 2:1 între circuit și Statistics ([Etapa 12](#etapa-12--task-urile-preluate-de-cosette-de-la-mihai-21-noiembrie-2026-necomis), necomisă).
+- **Ce lipsește:** logarea, o parte din documentare. Tooltip-urile din circuit și evidențierea porții respinse sunt făcute în [Etapa 10](#etapa-10--task-urile-rămase-ale-lui-matei-19-noiembrie-2026-matei-commit-a1459e7).
+- **Fereastra:** pornește maximizată, iar spațiul vertical se împarte 2:1 între circuit și Statistics ([Etapa 12](#etapa-12--task-urile-preluate-de-cosette-de-la-mihai-21-noiembrie-2026-commit-urile-5c39b87-și-8eb495c)).
+- **Interfața are diacritice**, cu termenii din glosar, iar cifra din spinbox-ul „Qubiți” se vede și la textul „Foarte mare” ([Etapa 13](#etapa-13--diacriticele-și-spinbox-ul-qubiți-26-noiembrie-2026-cosette-necomis), necomisă).
 
 ### Echipa
 
@@ -282,10 +283,16 @@ Problema vine din Etapa 7; o soluție posibilă este un `QSplitter` între circu
 **Fișiere atinse:** nou `ui/new_circuit_dialog.py`; modificate `circuit/gate.py`, `circuit/quantum_circuit.py`, `circuit/circuit_model.py`, `simulation/simulator.py`, `main.py`, `test_logic.py`, `ui/circuit_view.py`, `ui/gate_palette.py`, `ui/main_window.py`, `ui/style.py`, `docs/glosar.md`, `history.md`.
 Matei trebuie anunțat că `numpy` a fost scos din poarta lui și că zona de circuit s-a schimbat. Cosette trebuie anunțată pentru paletă, fereastră, glosar și dialogul nou.
 
-### Etapa 10 — Task-urile rămase ale lui Matei (19 noiembrie 2026, necomis)
+### Etapa 10 — Task-urile rămase ale lui Matei (19 noiembrie 2026, Matei, commit `a1459e7`)
 
-Lucru făcut cu Claude Code, peste commit-ul `53b07ed` al Cosettei. Între Etapa 9 și această etapă au apărut pe GitHub `56cab01` („save updated”, Mihai: Etapa 9) și `53b07ed` („Finisare taskuri Cosette (conform curs)”), încă nedescrise aici.
-**Nu este încă în niciun commit.**
+Lucru făcut cu Claude Code, peste commit-ul `53b07ed` al Cosettei. Între Etapa 9 și această etapă au apărut pe GitHub `56cab01` („save updated”, Mihai: Etapa 9) și `53b07ed` („Finisare taskuri Cosette (conform curs)”, descris în Etapa 11).
+
+| Commit | Data | Autor | Mesaj | Ce conține |
+| --- | --- | --- | --- | --- |
+| `a1459e7` | 19.11 10:15 | mateimardare | mici adaugiri.. | modificările descrise mai jos; a adus în git și prototipul vechi `ui/circuit_ui.py` |
+| `3d870c8` | 19.11 10:34 | Cosette | Screenshoturi de functionare si ierarhie_widgeturi actualizata | figurile raportului intermediar și imaginea ierarhiei de widget-uri |
+| `8730de8` | 19.11 10:34 | Cosette | Merge branch 'main' of … | unește `3d870c8` cu `a1459e7` |
+| `d13bc79` | 19.11 10:36 | Cosette | Sters circuit_ui.py | șterge prototipul vechi `ui/circuit_ui.py` (PyQt6, nefolosit) |
 
 **Matei — zona de circuit** (`ui/circuit_view.py`, secțiunea lui din `ui/style.py`, `main.py`):
 - **Porțile în coordonate locale:** fiecare poartă se desenează între `save()` și `restore()`, după un `translate()`.
@@ -308,7 +315,7 @@ Lucru făcut cu Claude Code, peste commit-ul `53b07ed` al Cosettei. Între Etapa
 - evidențierea la clic pe celulă ocupată și la mutarea cu mouse-ul pe celulă ocupată, cu circuitul neschimbat;
 - tooltip-urile pe Toffoli, pe H, pe eticheta unui qubit și pe o celulă goală.
 
-**De observat:** în `ui/` există fișierul nou `circuit_ui.py`, care nu e în git. E un prototip vechi pe PyQt6: importă `dependencies`, șters în Etapa 5, și nu e folosit de aplicație.
+**De observat:** `ui/circuit_ui.py` era un prototip vechi pe PyQt6: importa `dependencies`, șters în Etapa 5, și nu era folosit de aplicație. A fost șters în `d13bc79`.
 
 **Fișiere atinse:** `ui/circuit_view.py`, `ui/style.py`, `main.py`, `history.md`.
 
@@ -339,10 +346,14 @@ Lucru făcut cu Claude, înainte de Etapa 10 (Etapa 10 pornește de la acest com
 - `docs/glosar.md`: fără diacritice;
 - `docs/capturi/raport_intermediar/`: cele 5 figuri ale raportului intermediar.
 
-### Etapa 12 — Task-urile preluate de Cosette de la Mihai (21 noiembrie 2026, necomis)
+### Etapa 12 — Task-urile preluate de Cosette de la Mihai (21 noiembrie 2026, commit-urile `5c39b87` și `8eb495c`)
 
 Lucru făcut cu Claude. Cosette a preluat două task-uri din lista lui Mihai, apropiate de partea ei (fereastra, layout-ul, evaluarea interfeței), în schimbul task-urilor ei făcute de Mihai (iconițele SVG, dialogul „Circuit nou”).
-**Nu este încă în niciun commit.**
+
+| Commit | Data | Autor | Mesaj | Ce conține |
+| --- | --- | --- | --- | --- |
+| `5c39b87` | 21.11 18:00 | Cosette | Inaltimea panoului Statistics | factorii de întindere 2:1, `docs/test_redimensionare.md` |
+| `8eb495c` | 22.11 00:08 | Cosette | Screenshoturi scalari si redimensionari, … Pornirea acum e maximizata | `docs/test_scalare.md`, capturile reorganizate pe foldere, pornirea maximizată (`main.py`), `history.md` |
 
 **Înălțimea panoului Statistics** (`ui/main_window.py`, `ui/style.py`):
 - problema din „Observat pe 05.11” (Etapa 9): Statistics nu avea factor de întindere, așa că își păstra mereu înălțimea preferată, iar tot spațiul rămas mergea la circuit;
@@ -363,9 +374,44 @@ Lucru făcut cu Claude. Cosette a preluat două task-uri din lista lui Mihai, ap
 **Verificare:** `test_logic.py` trece. Separat, fără fereastră vizibilă: înălțimile panourilor la 1100 × 720 și maximizat, cu 3 și cu 5 qubiți, la Normal și la Foarte mare; dimensiunea minimă a ferestrei (neschimbată), fără text tăiat; pornirea maximizată și restaurarea la `sizeHint()`.
 
 **Observat, nereparat:** la textul „Foarte mare”, cifra din `QSpinBox`-ul „Qubiti” din toolbar nu se mai vede (Windows; vezi Figura 3 din raportul intermediar).
+**Reparat în Etapa 13.**
 
 **Fișiere atinse:** `ui/main_window.py`, `ui/style.py`, `main.py`, `docs/test_redimensionare.md`, `docs/test_scalare.md` (nou), `docs/capturi/` (reorganizat, capturi noi), `history.md`.
 Mihai trebuie anunțat că `main.py` s-a schimbat și că task-urile „testele la scalare” și „înălțimea panoului Statistics” sunt făcute.
+
+### Etapa 13 — Diacriticele și spinbox-ul „Qubiți” (26 noiembrie 2026, Cosette, necomis)
+
+Lucru făcut cu Claude, peste commit-ul `8eb495c`. Ultimele două task-uri de cod ale Cosettei.
+**Nu este încă în niciun commit.**
+
+**Cifra din spinbox-ul „Qubiți”** (`ui/new_circuit_dialog.py`, `ui/main_window.py`):
+- problema din Etapa 12: la textul „Foarte mare”, pe Windows, câmpul cu cifra avea lățimea 0, așa că se vedeau doar butoanele ˄ / ˅;
+- cauza: în stilul `windows11`, butoanele spinbox-ului se lățesc odată cu înălțimea (deci cu fontul), dar `QSpinBox.sizeHint()` nu ține cont de asta;
+- corectura: clasa nouă `QubitSpinBox` (derivată din `QSpinBox`) suprascrie `sizeHint()` și `minimumSizeHint()`.
+  Află cu `style().subControlRect(..., SC_SpinBoxEditField)` cât loc rămâne pentru text și adaugă lățimea care lipsește pentru cifra maximă.
+- aceeași clasă e folosită în toolbar și în dialogul „Circuit nou” (cu intervalul 1–5 și tooltip-ul într-un singur loc);
+- câmpul cu cifra are acum 23 / 25 / 27 px la Normal / Mare / Foarte mare (înainte: 19 / 11 / 0 px).
+
+**Diacritice în interfață, cu termenii din glosar:**
+- toate textele pe care le vede utilizatorul: meniurile și acțiunile (Salvează, Ieșire, Anulează, Refă, Golește circuitul, Mărime text, Paletă pentru daltonism), eticheta „Qubiți:”, dialogurile (confirmări, Despre, erori de fișier), bara de stare;
+- paleta: titlurile grupurilor („Porți pe un qubit”, „Porți controlate”, „Măsurare”) și descrierile porților din tooltip-uri, inclusiv Toffoli („Inversează qubitul țintă dacă ambii qubiți de control sunt |1⟩.”);
+- dialogul „Circuit nou”: „Număr de qubiți”, „Stare inițială”, „Creează”, „Renunță”;
+- ca interfața să nu amestece texte cu și fără diacritice, s-au schimbat și textele din fișierele colegilor:
+  - Matei, `ui/circuit_view.py`: mesajele din bara de stare și tooltip-urile din circuit („Țintă”, „Starea inițială”);
+  - Mihai, `ui/results_view.py`: tab-ul „Histogramă” și textul panoului gol;
+  - Mihai, `circuit/circuit_model.py`: mesajele de validare și de fișier, plus numele pașilor de undo;
+  - Mihai, `circuit/gate.py`: numele porții de măsurare devine „Măsurare”;
+  - `test_logic.py`: cele două mesaje verificate exact au fost actualizate.
+- comentariile, docstring-urile și formatul fișierului JSON au rămas neschimbate. `ValueError`-ul din `circuit/quantum_circuit.py` a rămas fără diacritice, pentru că nu ajunge în interfață (modelul validează înainte);
+- `docs/glosar.md` are din nou diacritice (fuseseră scoase în Etapa 11), ca să fie scris exact ca interfața.
+
+**Verificare:** `test_logic.py` 8/8, în mediul conda `piu` al Cosettei (PySide6 6.11, Python 3.12, Windows, stilul `windows11`). Separat, cu scripturi temporare care nu sunt în repository:
+- lățimea câmpului spinbox-ului la toate cele trei mărimi de text, în toolbar și în dialog;
+- capturi ale ferestrei și ale dialogului „Circuit nou” la „Foarte mare”, comparate cu cele de dinainte: layout-ul e același, iar cifra se vede;
+- tooltip-urile paletei, cu diacritice.
+
+**Fișiere atinse:** `ui/new_circuit_dialog.py`, `ui/main_window.py`, `ui/gate_palette.py`, `ui/circuit_view.py`, `ui/results_view.py`, `circuit/circuit_model.py`, `circuit/gate.py`, `test_logic.py`, `docs/glosar.md`, `history.md`.
+Matei și Mihai trebuie anunțați că textele din fișierele lor au acum diacritice. Mesajele noi trebuie scrise tot cu diacritice.
 
 ---
 
@@ -402,7 +448,7 @@ Toate pull-urile au fost fast-forward. La 05.11.2026, `main` local și `origin/m
 | `circuit/quantum_circuit.py`, `circuit/qubit.py`, `circuit/gate.py` | structura circuitului, porțile și `GATE_TYPES` (inclusiv Toffoli), limitele de qubiți și de pași |
 | `simulation/` | `Matrix`, `Simulator` (vectori de stare, porți pe oricâți qubiți, măsurare prin proiectori), `SimulationResult` |
 | `ui/main_window.py` | fereastra principală: meniuri, toolbar, dialoguri, bara de stare |
-| `ui/new_circuit_dialog.py` | dialogul „Circuit nou” (`QFormLayout`) |
+| `ui/new_circuit_dialog.py` | dialogul „Circuit nou” (`QFormLayout`) și `QubitSpinBox`, folosit și în toolbar |
 | `ui/gate_palette.py` | paleta de porți, `GATE_MIME_TYPE`, `PALETTE_GATES` |
 | `ui/circuit_view.py` | zona de circuit (desenare, plasare, mutare, ștergere, simbolul de măsurare, linia clasică) |
 | `ui/results_view.py` | panoul Statistics: histograma și tabelul de rezultate |
@@ -430,12 +476,13 @@ Python-ul de sistem nu are PySide6, iar `numpy` nu este o dependență a proiect
 - **Matei:**
   - ~~porțile în coordonate locale~~, ~~tooltip pe circuit~~, ~~evidențierea porții din `validationError`~~: făcute în Etapa 10;
   - de verificat în PDF dacă se cer și alte stiluri `QPen` decât `DashLine`, `RoundCap`, `RoundJoin` și linia dublă;
-  - de hotărât ce se face cu `ui/circuit_ui.py` (prototip vechi, necomis).
+  - ~~de hotărât ce se face cu `ui/circuit_ui.py`~~: șters în `d13bc79`.
 - **Cosette:**
-  - diacritice în textele din interfață, ca în glosar, inclusiv în dialogul „Circuit nou” și în descrierea porții Toffoli;
+  - ~~diacritice în textele din interfață, ca în glosar~~: făcute în Etapa 13;
   - justificarea designului în raport;
   - ~~refacerea testului de redimensionare după integrare~~: făcută în Etapa 11; problema din 04.11 (titlul „Porti pe un qubit” tăiat la circa 800 px) nu mai apare;
-  - cifra din spinbox-ul „Qubiti” nu se vede la textul „Foarte mare” (Etapa 12);
+  - ~~cifra din spinbox-ul „Qubiti” nu se vede la textul „Foarte mare”~~: reparată în Etapa 13;
+  - capturile din `docs/capturi/` sunt făcute înainte de diacritice; de refăcut cele care intră în raportul final;
   - dacă PDF-ul cere mai multe dialoguri cu `QFormLayout`, un candidat este „Preferințe” (mărimea textului, paleta pentru daltonism).
 - **Toți:** câte un branch pentru fiecare persoană (acum toată lumea lucrează pe `main`) și șablonul raportului.
 
