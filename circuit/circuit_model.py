@@ -26,6 +26,7 @@ Semnale:
   - modifiedChanged(modified)         -> circuitul are (sau nu mai are) modificari nesalvate
   - validationError(gate, message)    -> gate = poarta respinsa (Gate) sau None
   - resultsReady(probabilities)       -> {stare: probabilitate}; starea e un sir de biti, cu q0 primul
+  - undone(text), redone(text)        -> un pas de undo / redo efectuat; text = numele pasului (pentru logare)
   - fileSaved(path), fileOpened(path) -> fisierul a fost scris / incarcat
   - fileError(message)                -> fisierul nu a putut fi scris sau citit; circuitul ramane neschimbat
 
@@ -61,13 +62,13 @@ def _isInt(value):
 
 def circuitToDict(qubitCount, gates, initialStates):
     """Continutul fisierului pentru un circuit; portile sunt ordonate dupa pas, apoi dupa qubit."""
-    ordered = sorted(gates, key=lambda g: (g.column, g.qubits))
+    ordered = sorted(gates, key=lambda g: (g.column(), g.qubits()))
     return {
         "format": FILE_FORMAT,
         "version": FILE_VERSION,
         "qubits": qubitCount,
         "initialStates": list(initialStates),
-        "gates": [{"symbol": g.symbol, "qubits": list(g.qubits), "column": g.column} for g in ordered],
+        "gates": [{"symbol": g.symbol(), "qubits": g.qubits(), "column": g.column()} for g in ordered],
     }
 
 
@@ -111,18 +112,18 @@ def circuitFromDict(data):
         gate = gateType(qubits, column)
         if not circuit.isValidGate(gate):
             raise CircuitFileError(
-                f"poarta {index} ({gate.name}) nu încape în circuit: qubiți greșiți sau pas în afara "
+                f"poarta {index} ({gate.name()}) nu încape în circuit: qubiți greșiți sau pas în afara "
                 f"intervalului 1-{MAX_COLUMNS}."
             )
         if not circuit.addGate(gate):
-            raise CircuitFileError(f"poarta {index} ({gate.name}) se suprapune cu altă poartă la pasul {column + 1}.")
-    return qubitCount, circuit.getGates(), states
+            raise CircuitFileError(f"poarta {index} ({gate.name()}) se suprapune cu altă poartă la pasul {column + 1}.")
+    return qubitCount, circuit.gates(), states
 
 
 # ----------------------------------------------------------------- comenzi de undo
 class AddGateCommand(QUndoCommand):
     def __init__(self, model, gate):
-        super().__init__(f"Plasează poarta {gate.name}")
+        super().__init__(f"Plasează poarta {gate.name()}")
         self._model = model
         self._gate = gate
 
@@ -135,7 +136,7 @@ class AddGateCommand(QUndoCommand):
 
 class RemoveGateCommand(QUndoCommand):
     def __init__(self, model, gate):
-        super().__init__(f"Șterge poarta {gate.name}")
+        super().__init__(f"Șterge poarta {gate.name()}")
         self._model = model
         self._gate = gate
 
@@ -148,10 +149,10 @@ class RemoveGateCommand(QUndoCommand):
 
 class MoveGateCommand(QUndoCommand):
     def __init__(self, model, gate, qubits, column):
-        super().__init__(f"Mută poarta {gate.name}")
+        super().__init__(f"Mută poarta {gate.name()}")
         self._model = model
         self._gate = gate
-        self._old = (list(gate.qubits), gate.column)
+        self._old = (gate.qubits(), gate.column())
         self._new = (list(qubits), column)
 
     def redo(self):
@@ -206,6 +207,8 @@ class CircuitModel(QObject):
     fileSaved = Signal(str)
     fileOpened = Signal(str)
     fileError = Signal(str)
+    undone = Signal(str)
+    redone = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -217,16 +220,16 @@ class CircuitModel(QObject):
 
     # ------------------------------------------------------------- proprietati
     def qubitCount(self):
-        return len(self._circuit.qubits)
+        return self._circuit.qubitCount()
 
     def gates(self):
-        return self._circuit.getGates()
+        return self._circuit.gates()
 
     def initialState(self, qubit):
-        return self._circuit.qubits[qubit].getState()
+        return self._circuit.qubit(qubit).state()
 
     def initialStates(self):
-        return [q.getState() for q in self._circuit.qubits]
+        return [self.initialState(q) for q in range(self.qubitCount())]
 
     def isModified(self):
         return not self._undoStack.isClean()
@@ -268,12 +271,12 @@ class CircuitModel(QObject):
             return
         # toata poarta se deplaseaza cu acelasi numar de qubiti ca celula apucata (CNOT isi pastreaza forma)
         shift = newQubit - qubit
-        moved = type(gate)([q + shift for q in gate.qubits], newColumn)
+        moved = type(gate)([q + shift for q in gate.qubits()], newColumn)
         error = self._placementError(moved, ignore=gate)
         if error:
             self.validationError.emit(moved, error)
             return
-        self._undoStack.push(MoveGateCommand(self, gate, moved.qubits, moved.column))
+        self._undoStack.push(MoveGateCommand(self, gate, moved.qubits(), moved.column()))
 
     @Slot()
     def clear(self):
@@ -290,7 +293,7 @@ class CircuitModel(QObject):
             self.validationError.emit(None, f"Circuitul poate avea între {MIN_QUBITS} și {MAX_QUBITS} qubiți.")
             return
         # portile de pe qubitii eliminati dispar; qubitii noi pornesc din |0>
-        gates = [g for g in self.gates() if all(q < count for q in g.qubits)]
+        gates = [g for g in self.gates() if all(q < count for q in g.qubits())]
         states = (self.initialStates() + [0] * count)[:count]
         self._undoStack.push(
             RestoreCommand(self, f"Schimbă numărul de qubiți la {count}", count, gates, states)
@@ -372,16 +375,22 @@ class CircuitModel(QObject):
 
     @Slot()
     def undo(self):
-        self._undoStack.undo()
+        if self._undoStack.canUndo():
+            text = self._undoStack.undoText()
+            self._undoStack.undo()
+            self.undone.emit(text)
 
     @Slot()
     def redo(self):
-        self._undoStack.redo()
+        if self._undoStack.canRedo():
+            text = self._undoStack.redoText()
+            self._undoStack.redo()
+            self.redone.emit(text)
 
     @Slot()
     def run(self):
         result = self._simulator.simulate(self._circuit)
-        self.resultsReady.emit(result.getProbabilities())
+        self.resultsReady.emit(result.probabilities())
 
     @Slot(bool)
     def _onCleanChanged(self, clean):
@@ -390,18 +399,19 @@ class CircuitModel(QObject):
     # ------------------------------------------------------------- validare
     def _placementError(self, gate, ignore=None):
         """Mesajul pentru o plasare invalida, sau "" daca poarta poate fi plasata."""
-        if len(gate.qubits) != gate.ARITY:
+        name, qubits, column = gate.name(), gate.qubits(), gate.column()
+        if len(qubits) != gate.ARITY:
             if gate.ARITY == 1:
-                return f"Poarta {gate.name} se aplică pe un singur qubit."
-            return f"Poarta {gate.name} are nevoie de {gate.ARITY} qubiți."
-        if len(set(gate.qubits)) != len(gate.qubits):
+                return f"Poarta {name} se aplică pe un singur qubit."
+            return f"Poarta {name} are nevoie de {gate.ARITY} qubiți."
+        if len(set(qubits)) != len(qubits):
             if gate.ARITY == 2:
                 return "Qubitul de control și qubitul țintă trebuie să fie diferiți."
-            return f"Poarta {gate.name} are nevoie de {gate.ARITY} qubiți diferiți."
-        if not 0 <= gate.column < MAX_COLUMNS or not all(0 <= q < self.qubitCount() for q in gate.qubits):
-            return f"Poarta {gate.name} trebuie plasată în interiorul circuitului."
-        for qubit in gate.qubits:
-            other = self._circuit.gateAt(qubit, gate.column)
+            return f"Poarta {name} are nevoie de {gate.ARITY} qubiți diferiți."
+        if not 0 <= column < MAX_COLUMNS or not all(0 <= q < self.qubitCount() for q in qubits):
+            return f"Poarta {name} trebuie plasată în interiorul circuitului."
+        for qubit in qubits:
+            other = self._circuit.gateAt(qubit, column)
             if other is not None and other is not ignore:
                 return "Celula este ocupată de altă poartă."
         return ""
@@ -409,21 +419,22 @@ class CircuitModel(QObject):
     # ------------------------------------------------------------- modificari (doar din comenzi)
     def _insertGate(self, gate):
         self._circuit.addGate(gate)
-        self.gateAdded.emit(gate.symbol, list(gate.qubits), gate.column)
+        self.gateAdded.emit(gate.symbol(), gate.qubits(), gate.column())
 
     def _deleteGate(self, gate):
         self._circuit.removeGate(gate)
-        self.gateRemoved.emit(gate.symbol, list(gate.qubits), gate.column)
+        self.gateRemoved.emit(gate.symbol(), gate.qubits(), gate.column())
 
     def _relocateGate(self, gate, qubits, column):
-        oldQubits, oldColumn = list(gate.qubits), gate.column
+        oldQubits, oldColumn = gate.qubits(), gate.column()
         self._circuit.removeGate(gate)
-        gate.qubits, gate.column = list(qubits), column
+        gate.setQubits(qubits)
+        gate.setColumn(column)
         self._circuit.addGate(gate)
-        self.gateMoved.emit(gate.symbol, oldQubits, oldColumn, list(gate.qubits), gate.column)
+        self.gateMoved.emit(gate.symbol(), oldQubits, oldColumn, gate.qubits(), gate.column())
 
     def _applyInitialState(self, qubit, state):
-        self._circuit.qubits[qubit].setState(state)
+        self._circuit.qubit(qubit).setState(state)
         self.initialStateChanged.emit(qubit, state)
 
     def _restore(self, qubitCount, gates, initialStates):
@@ -432,8 +443,8 @@ class CircuitModel(QObject):
         self._circuit.clear()
         for gate in gates:
             self._circuit.addGate(gate)
-        for qubit, state in zip(self._circuit.qubits, initialStates):
-            qubit.setState(state)
+        for qubit, state in enumerate(initialStates):
+            self._circuit.qubit(qubit).setState(state)
         if countChanged:
             self.qubitCountChanged.emit(qubitCount)
         self.circuitReset.emit()

@@ -15,19 +15,19 @@ class Simulator:
     def simulate(self, circuit: QuantumCircuit) -> SimulationResult:
         # starea inițiala produs tensorial al starilor qubitilor
         state = Matrix([[1]])
-        for q in circuit.qubits:
-            state = state.tensor(Matrix.column([1, 0] if q.getState() == 0 else [0, 1]))
+        for q in range(circuit.qubitCount()):
+            state = state.tensor(Matrix.fromColumn([1, 0] if circuit.qubit(q).state() == 0 else [0, 1]))
 
         # o masurare imparte fiecare ramura dupa rezultat (0 sau 1); ramurile nu se renormalizeaza,
         # asa ca patratul normei fiecareia ramane probabilitatea ei
         branches = [state]
-        for gate in sorted(circuit.getGates(), key=lambda g: g.column):
+        for gate in sorted(circuit.gates(), key=lambda g: g.column()):
             if isinstance(gate, MeasureGate):
                 branches = [b for s in branches for b in self.measure(s, gate)]
             else:
                 branches = [self.applyGate(s, gate) for s in branches]
 
-        n = len(circuit.qubits)
+        n = circuit.qubitCount()
         probs = {format(i, f"0{n}b"): 0.0 for i in range(2 ** n)}
         for branch in branches:
             for i, a in enumerate(branch.toList()):
@@ -37,15 +37,15 @@ class Simulator:
         return SimulationResult(final, probs)
 
     def applyGate(self, state: Matrix, gate: Gate) -> Matrix:
-        n = state.rows.bit_length() - 1
+        n = state.rowCount().bit_length() - 1
         return self._expand(gate, n).multiply(state)
 
     def measure(self, state: Matrix, gate: MeasureGate) -> List[Matrix]:
         """Starea proiectata pe fiecare rezultat posibil al masurarii (fara cele imposibile)."""
-        n = state.rows.bit_length() - 1
+        n = state.rowCount().bit_length() - 1
         branches = []
-        for projector in gate.getProjectors():
-            branch = self._expandSingle(projector, gate.qubits[0], n).multiply(state)
+        for projector in gate.projectors():
+            branch = self._expandSingle(projector, gate.qubits()[0], n).multiply(state)
             if sum(abs(a) ** 2 for a in branch.toList()) > ZERO_PROBABILITY:
                 branches.append(branch)
         return branches
@@ -60,21 +60,22 @@ class Simulator:
     def _expand(self, gate: Gate, n: int) -> Matrix:
         """Extinde matricea porții la întreg spațiul 2^n x 2^n.
 
-        Matricea porții are baza |gate.qubits[0], gate.qubits[1], ...>, cu primul qubit ca bit
+        Matricea porții are baza |qubits[0], qubits[1], ...>, cu primul qubit al porții ca bit
         cel mai semnificativ (CNOT: |control, tinta>; Toffoli: |control1, control2, tinta>).
         Qubitii portii pot fi oricare din circuit, in orice ordine.
         """
-        if len(gate.qubits) == 1:
-            return self._expandSingle(gate.getMatrix(), gate.qubits[0], n)
+        qubits = gate.qubits()
+        if len(qubits) == 1:
+            return self._expandSingle(gate.matrix(), qubits[0], n)
 
-        k = len(gate.qubits)
-        shifts = [n - 1 - q for q in gate.qubits]  # pozitia bitului fiecarui qubit in indicele starii
+        k = len(qubits)
+        shifts = [n - 1 - q for q in qubits]  # pozitia bitului fiecarui qubit in indicele starii
         mask = sum(1 << s for s in shifts)
         dim = 2 ** n
-        u = gate.getMatrix().values
+        u = gate.matrix().values()
         full = [[0j] * dim for _ in range(dim)]
         for col in range(dim):
-            # indicele in baza portii: bitii qubitilor ei, in ordinea din gate.qubits
+            # indicele in baza portii: bitii qubitilor ei, in ordinea din gate.qubits()
             local = 0
             for s in shifts:
                 local = (local << 1) | ((col >> s) & 1)

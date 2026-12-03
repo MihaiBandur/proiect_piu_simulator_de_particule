@@ -1,0 +1,17 @@
+{
+  "format": "simulator-circuite-cuantice",
+  "version": 1,
+  "qubits": 3,
+  "initialStates": [0, 0, 0],
+  "gates": [
+    {"symbol": "H", "qubits": [0], "column": 0},
+    {"symbol": "X", "qubits": [2], "column": 0},
+    {"symbol": "CX", "qubits": [0, 1], "column": 1},
+    {"symbol": "Z", "qubits": [0], "column": 2},
+    {"symbol": "CX", "qubits": [1, 2], "column": 2},
+    {"symbol": "M", "qubits": [0], "column": 3},
+    {"symbol": "M", "qubits": [1], "column": 3},
+    {"symbol": "M", "qubits": [2], "column": 3},
+    {"symbol": "H", "qubits": [1], "column": 1}
+  ]
+}

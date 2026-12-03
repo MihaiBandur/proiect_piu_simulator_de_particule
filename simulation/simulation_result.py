@@ -1,15 +1,18 @@
 # Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
 # si unde a ramas proiectul.
-from .matrix import Matrix
 from typing import Dict, Optional
+
+from .matrix import Matrix
+
 
 class SimulationResult:
     def __init__(self, state: Optional[Matrix], probabilities: Dict[str, float]):
-        self.state = state  # None daca o masurare a lasat qubitii intr-un amestec de stari
-        self.probabilities = probabilities
+        self._state = state  # None daca o masurare a lasat qubitii intr-un amestec de stari
+        self._probabilities = dict(probabilities)
 
-    def getState(self) -> Optional[Matrix]:
-        return self.state
+    def state(self) -> Optional[Matrix]:
+        return self._state
 
-    def getProbabilities(self) -> Dict[str, float]:
-        return self.probabilities
+    def probabilities(self) -> Dict[str, float]:
+        """{stare: probabilitate}; starea e un sir de biti, cu q0 primul."""
+        return dict(self._probabilities)

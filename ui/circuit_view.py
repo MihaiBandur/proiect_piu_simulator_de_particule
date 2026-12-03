@@ -12,7 +12,7 @@ Intrari (sloturi):
   - setSelectedGate(symbol)                       -> poarta aleasa in paleta ("" = nimic)
   - refreshAppearance()                           -> la schimbarea paletei / marimii textului
   - showRejectedGate(gate, message="")            -> legat de CircuitModel.validationError: poarta
-                                                     respinsa (orice obiect cu symbol, qubits, column;
+                                                     respinsa (Gate, cu symbol(), qubits(), column();
                                                      None = nimic de aratat) e evidentiata in rosu
                                                      pentru style.CIRCUIT_REJECTED_MS
 
@@ -136,7 +136,7 @@ class CircuitView(QAbstractScrollArea):
         states = list(initialStates or [])
         self._initialStates = (states + [0] * qubitCount)[:qubitCount]
         self._gates = list(gates)
-        self._cells = {(g.column, q): g for g in self._gates for q in g.qubits}
+        self._cells = {(g.column(), q): g for g in self._gates for q in g.qubits()}
         # selectia ramane pe aceeasi poarta (si dupa o mutare), cat timp poarta exista
         if self._selected not in self._gates:
             self._selected = None
@@ -169,7 +169,7 @@ class CircuitView(QAbstractScrollArea):
         """Slot pentru CircuitModel.validationError: evidentiaza poarta respinsa de model."""
         if gate is None:
             return
-        self._markRejected(gate.qubits, gate.column)
+        self._markRejected(gate.qubits(), gate.column())
 
     # ------------------------------------------------------------- poarta respinsa
     def _markRejected(self, qubits, column):
@@ -214,7 +214,7 @@ class CircuitView(QAbstractScrollArea):
         self.viewport().update()
 
     def _columnCount(self):
-        last = max((g.column for g in self._gates), default=-1)
+        last = max((g.column() for g in self._gates), default=-1)
         return max(style.CIRCUIT_MIN_COLUMNS, last + 1 + style.CIRCUIT_TRAILING_COLUMNS)
 
     def _contentSize(self):
@@ -355,16 +355,16 @@ class CircuitView(QAbstractScrollArea):
         # doar poarta din celula indicata; o selectie aflata in alta parte a circuitului ramane neatinsa
         gate = self._cells.get((col, row))
         if gate is not None:
-            self.gateRemoveRequested.emit(gate.column, gate.qubits[0])
+            self.gateRemoveRequested.emit(gate.column(), gate.qubits()[0])
 
     # ------------------------------------------------------------- mutare
     def _movedQubits(self, gate, row, newRow):
         """Qubitii portii dupa mutare: toata poarta se deplaseaza cu celula apucata."""
-        return [q + newRow - row for q in gate.qubits]
+        return [q + newRow - row for q in gate.qubits()]
 
     def _validateMove(self, gate, row, col, newRow, newCol):
         """Intoarce mesajul de eroare, sau "" daca poarta poate fi mutata."""
-        name = GATE_INFO.get(gate.symbol, (gate.symbol, ROLE_SINGLE))[0]
+        name = GATE_INFO.get(gate.symbol(), (gate.symbol(), ROLE_SINGLE))[0]
         qubits = self._movedQubits(gate, row, newRow)
         if not all(0 <= q < self._qubitCount for q in qubits):
             return f"Poarta {name} nu încape pe qubiții circuitului în această poziție."
@@ -432,7 +432,7 @@ class CircuitView(QAbstractScrollArea):
             if symbol:
                 shape = Qt.CursorShape.ForbiddenCursor if self._validate(symbol, row, col) else Qt.CursorShape.CrossCursor
             elif gate is not None:
-                name = GATE_INFO.get(gate.symbol, (gate.symbol, ROLE_SINGLE))[0]
+                name = GATE_INFO.get(gate.symbol(), (gate.symbol(), ROLE_SINGLE))[0]
                 hint = f"Trage poarta {name} pentru a o muta. Click dreapta sau Delete o șterge."
                 shape = Qt.CursorShape.OpenHandCursor
         self._hover = cell
@@ -472,9 +472,9 @@ class CircuitView(QAbstractScrollArea):
             gate = self._cells.get((cell[1], cell[0])) if cell is not None else None
             if gate is not None:
                 text = self._gateToolTip(gate)
-                rows = sorted(gate.qubits)
+                rows = sorted(gate.qubits())
                 hs, vs = self._offset()
-                rect = self._cellRect(rows[0], gate.column).united(self._cellRect(rows[-1], gate.column))
+                rect = self._cellRect(rows[0], gate.column()).united(self._cellRect(rows[-1], gate.column()))
                 rect.translate(-hs, -vs)
         if text:
             QToolTip.showText(event.globalPos(), text, self.viewport(), rect.toAlignedRect())
@@ -483,17 +483,17 @@ class CircuitView(QAbstractScrollArea):
             event.ignore()
 
     def _gateToolTip(self, gate):
-        name, role = GATE_INFO.get(gate.symbol, (gate.symbol, ROLE_SINGLE))
-        lines = [f"<b>{name}</b> ({gate.symbol})"]
-        description = GATE_DESCRIPTIONS.get(gate.symbol)
+        name, role = GATE_INFO.get(gate.symbol(), (gate.symbol(), ROLE_SINGLE))
+        lines = [f"<b>{name}</b> ({gate.symbol()})"]
+        description = GATE_DESCRIPTIONS.get(gate.symbol())
         if description:
             lines.append(description)
-        if role == ROLE_CONTROLLED and len(gate.qubits) >= 2:
-            *controls, target = gate.qubits
+        if role == ROLE_CONTROLLED and len(gate.qubits()) >= 2:
+            *controls, target = gate.qubits()
             lines.append("Control: " + ", ".join(f"q{q}" for q in controls) + f" &nbsp;Țintă: q{target}")
         else:
-            lines.append("Qubit: " + ", ".join(f"q{q}" for q in gate.qubits))
-        lines.append(f"Pasul {gate.column + 1}")
+            lines.append("Qubit: " + ", ".join(f"q{q}" for q in gate.qubits()))
+        lines.append(f"Pasul {gate.column() + 1}")
         return "<br>".join(lines)
 
     # ------------------------------------------------------------- mouse
@@ -660,7 +660,7 @@ class CircuitView(QAbstractScrollArea):
                 x = self._center(row, col).x()
                 self._drawWireSegment(painter, y, start, x, classical)
                 start = x
-                classical = self._role(self._cells[(col, row)].symbol) == ROLE_MEASURE
+                classical = self._role(self._cells[(col, row)].symbol()) == ROLE_MEASURE
             self._drawWireSegment(painter, y, start, right, classical)
 
     def _drawWireSegment(self, painter, y, x1, x2, classical):
@@ -700,11 +700,11 @@ class CircuitView(QAbstractScrollArea):
         for gate in self._gates:
             if gate is self._selected:
                 self._paintSelectionHalo(painter, gate)
-            self._drawGate(painter, gate.symbol, gate.qubits, gate.column)
+            self._drawGate(painter, gate.symbol(), gate.qubits(), gate.column())
 
     def _paintSelectionHalo(self, painter, gate):
-        rows = sorted(gate.qubits)
-        rect = self._gateRect(rows[0], gate.column).united(self._gateRect(rows[-1], gate.column))
+        rows = sorted(gate.qubits())
+        rect = self._gateRect(rows[0], gate.column()).united(self._gateRect(rows[-1], gate.column()))
         pad = style.SPACING_XS
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(style.color("highlight")))
@@ -753,7 +753,7 @@ class CircuitView(QAbstractScrollArea):
             painter.drawRoundedRect(self._cellRect(newRow, newCol), style.CORNER_RADIUS, style.CORNER_RADIUS)
         else:
             painter.setOpacity(style.CIRCUIT_PREVIEW_OPACITY)
-            self._drawGate(painter, gate.symbol, self._movedQubits(gate, row, newRow), newCol)
+            self._drawGate(painter, gate.symbol(), self._movedQubits(gate, row, newRow), newCol)
         painter.setOpacity(1.0)
 
     def _paintKeyboardCursor(self, painter):

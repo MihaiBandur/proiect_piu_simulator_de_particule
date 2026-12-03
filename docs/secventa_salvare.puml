@@ -1,0 +1,50 @@
+@startuml
+title Diagrama de secventa 3 - salvarea circuitului (Ctrl+S)
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor Utilizator
+participant ":MainWindow" as Window
+participant ":CircuitModel" as Model
+participant ":QSaveFile" as File
+participant ":QUndoStack" as Stack
+participant ":UsageLog" as Log
+
+Utilizator -> Window : Ctrl+S
+Window -> Window : save()
+
+opt circuitul nu are inca un fisier
+    Window -> Utilizator : QFileDialog.getSaveFileName()
+    Utilizator --> Window : calea aleasa
+end
+
+Window -> Window : _saveTo(cale): _saveConfirmed = False
+Window -> Model : saveRequested(cale) -> saveFile(cale)
+note right of Window
+Conexiune directa: modelul raspunde
+inainte ca emit() sa se termine, deci
+_saveTo() afla imediat rezultatul.
+end note
+
+Model -> File : open(), write(JSON), commit()
+
+alt scrierea a reusit
+    Model -> Stack : setClean() - starea salvata
+    Stack -> Model : cleanChanged(true)
+    Model -> Window : modifiedChanged(false) -> setModified(false) - dispare "*"
+    Model -> Window : fileSaved(cale) - _saveConfirmed = True, titlul primeste numele fisierului
+    Model -> Log : fileSaved -> note("Fișier salvat: ...")
+else scrierea a esuat (fisierul vechi ramane neatins)
+    Model -> Window : fileError(mesaj) -> showFileError(mesaj) - dialog
+    Model -> Log : fileError(mesaj) - eroare de fisier numarata
+end
+
+Window --> Window : _saveTo() intoarce _saveConfirmed
+note right of Window
+La inchiderea ferestrei cu modificari nesalvate,
+fereastra se inchide doar daca salvarea a reusit.
+end note
+
+@enduml

@@ -8,21 +8,22 @@ Commit-urile cu mesaje vagi („modificare”, „ceva”) sunt descrise după c
 
 ---
 
-## Pe scurt (la 26.11.2026)
+## Pe scurt (la 03.12.2026)
 
 - **Tema:** simulator de circuite cuantice (până la 5 qubiți), cu interfață grafică în **Python + PySide6**.
   Repository-ul se numește încă `proiect_piu_simulator_de_particule`, de la tema inițială (vezi commit-ul `3bbcaf4`).
 - **Repository:** `github.com/MihaiBandur/proiect_piu_simulator_de_particule`, un singur branch: `main`.
-- **Ultimul commit de pe GitHub:** `c1725c3` (05.11.2026, Matei), poarta Toffoli, în [Etapa 8](#etapa-8--poarta-toffoli-5-noiembrie-2026-matei-commit-c1725c3).
-  Acel commit oprea aplicația la pornire (importa `numpy`, care nu e instalat); reparat în Etapa 9.
-  Peste el există modificări necomise: al doilea rând de task-uri, în [Etapa 9](#etapa-9--al-doilea-rând-de-task-uri-5-noiembrie-2026-necomis).
+- **Ultimul commit de pe GitHub:** `51d72cc` (26.11.2026, Cosette), diacriticele și spinbox-ul „Qubiți”, în [Etapa 13](#etapa-13--diacriticele-și-spinbox-ul-qubiți-26-noiembrie-2026-cosette-commit-51d72cc).
+  Peste el există modificări necomise: ultimele task-uri ale lui Mihai, în [Etapa 14](#etapa-14--task-urile-rămase-ale-lui-mihai-3-decembrie-2026-necomis).
 - **Ce funcționează:** plasarea porților (H, X, Y, Z, CNOT, Toffoli, măsurare) prin clic și drag & drop, mutarea lor cu mouse-ul, ștergerea, undo/redo,
   numărul de qubiți, starea inițială |0⟩/|1⟩, Run cu histograma și tabelul de rezultate, iconițele SVG din toolbar și meniuri,
   salvarea și deschiderea circuitelor (JSON, cu verificarea fișierelor corupte), dialogul „Circuit nou”,
-  simbolul de măsurare și linia clasică.
-- **Ce lipsește:** logarea, o parte din documentare. Tooltip-urile din circuit și evidențierea porții respinse sunt făcute în [Etapa 10](#etapa-10--task-urile-rămase-ale-lui-matei-19-noiembrie-2026-matei-commit-a1459e7).
+  simbolul de măsurare și linia clasică, tooltip-urile din circuit și evidențierea porții respinse ([Etapa 10](#etapa-10--task-urile-rămase-ale-lui-matei-19-noiembrie-2026-matei-commit-a1459e7)),
+  logarea utilizării pentru evaluare (timpul de construire, erorile, anulările; [Etapa 14](#etapa-14--task-urile-rămase-ale-lui-mihai-3-decembrie-2026-necomis)).
+- **Ce lipsește:** evaluarea cu utilizatori (chestionarul e gata, nu a fost încă aplicat), imaginile diagramelor UML și de secvență (sursele PlantUML sunt gata), raportul final.
 - **Fereastra:** pornește maximizată, iar spațiul vertical se împarte 2:1 între circuit și Statistics ([Etapa 12](#etapa-12--task-urile-preluate-de-cosette-de-la-mihai-21-noiembrie-2026-commit-urile-5c39b87-și-8eb495c)).
-- **Interfața are diacritice**, cu termenii din glosar, iar cifra din spinbox-ul „Qubiți” se vede și la textul „Foarte mare” ([Etapa 13](#etapa-13--diacriticele-și-spinbox-ul-qubiți-26-noiembrie-2026-cosette-necomis), necomisă).
+- **Interfața are diacritice**, cu termenii din glosar, iar cifra din spinbox-ul „Qubiți” se vede și la textul „Foarte mare” ([Etapa 13](#etapa-13--diacriticele-și-spinbox-ul-qubiți-26-noiembrie-2026-cosette-commit-51d72cc)).
+- **Clasele vechi** (`Qubit`, `Gate`, `QuantumCircuit`, `Matrix`, `SimulationResult`) urmează convențiile Qt: getteri fără `get`, date private ([Etapa 14](#etapa-14--task-urile-rămase-ale-lui-mihai-3-decembrie-2026-necomis)).
 
 ### Echipa
 
@@ -201,10 +202,13 @@ Probleme găsite la integrare (reparate în Etapa 9):
 - Poarta nu era în `GATE_TYPES`, în paletă sau în zona de circuit, deci nu putea fi folosită.
 - Simulatorul trata doar porți pe 1 sau 2 qubiți (`c, t = gate.qubits`), așa că un Toffoli în circuit ar fi oprit simularea cu eroare.
 
-### Etapa 9 — Al doilea rând de task-uri (5 noiembrie 2026, necomis)
+### Etapa 9 — Al doilea rând de task-uri (5 noiembrie 2026, commit `56cab01`)
 
 Lucru făcut de Mihai împreună cu Claude Code: integrarea porții Toffoli și următorul task din „Ce a rămas de făcut” al fiecăruia.
-**Nu este încă în niciun commit.**
+
+| Commit | Data | Autor | Mesaj | Ce conține |
+| --- | --- | --- | --- | --- |
+| `56cab01` | 05.11 13:07 | MihaiBandur | save updated | toate modificările descrise mai jos (nu doar salvarea), plus `history.md` |
 
 **Toffoli — integrarea în toată aplicația:**
 - `circuit/gate.py`: `numpy` a fost scos. Matricea este identitatea 8 × 8 (`Matrix.identity`) cu rândurile |110⟩ și |111⟩ schimbate între ele.
@@ -379,10 +383,13 @@ Lucru făcut cu Claude. Cosette a preluat două task-uri din lista lui Mihai, ap
 **Fișiere atinse:** `ui/main_window.py`, `ui/style.py`, `main.py`, `docs/test_redimensionare.md`, `docs/test_scalare.md` (nou), `docs/capturi/` (reorganizat, capturi noi), `history.md`.
 Mihai trebuie anunțat că `main.py` s-a schimbat și că task-urile „testele la scalare” și „înălțimea panoului Statistics” sunt făcute.
 
-### Etapa 13 — Diacriticele și spinbox-ul „Qubiți” (26 noiembrie 2026, Cosette, necomis)
+### Etapa 13 — Diacriticele și spinbox-ul „Qubiți” (26 noiembrie 2026, Cosette, commit `51d72cc`)
 
 Lucru făcut cu Claude, peste commit-ul `8eb495c`. Ultimele două task-uri de cod ale Cosettei.
-**Nu este încă în niciun commit.**
+
+| Commit | Data | Autor | Mesaj | Ce conține |
+| --- | --- | --- | --- | --- |
+| `51d72cc` | 26.11 22:10 | Cosette | Taskuri Cosette finalizate | toate modificările descrise mai jos, plus `history.md` |
 
 **Cifra din spinbox-ul „Qubiți”** (`ui/new_circuit_dialog.py`, `ui/main_window.py`):
 - problema din Etapa 12: la textul „Foarte mare”, pe Windows, câmpul cu cifra avea lățimea 0, așa că se vedeau doar butoanele ˄ / ˅;
@@ -413,6 +420,71 @@ Lucru făcut cu Claude, peste commit-ul `8eb495c`. Ultimele două task-uri de co
 **Fișiere atinse:** `ui/new_circuit_dialog.py`, `ui/main_window.py`, `ui/gate_palette.py`, `ui/circuit_view.py`, `ui/results_view.py`, `circuit/circuit_model.py`, `circuit/gate.py`, `test_logic.py`, `docs/glosar.md`, `history.md`.
 Matei și Mihai trebuie anunțați că textele din fișierele lor au acum diacritice. Mesajele noi trebuie scrise tot cu diacritice.
 
+### Etapa 14 — Task-urile rămase ale lui Mihai (3 decembrie 2026, necomis)
+
+Lucru făcut de Mihai împreună cu Claude Code, peste commit-ul `51d72cc`: logarea, convențiile Qt în clasele vechi și documentarea.
+**Nu este încă în niciun commit.**
+
+**Convențiile Qt în clasele vechi** (`circuit/`, `simulation/`):
+- getterii nu mai au prefixul `get`, iar datele claselor sunt private (`_nume`), citite prin getteri și schimbate prin `setX()`, ca în Qt (`text()` / `setText()`):
+
+| Clasa | Înainte | Acum |
+| --- | --- | --- |
+| `Qubit` | `q.state`, `q.getState()`, `q.index` | `q.state()`, `q.setState()`, `q.index()` |
+| `Gate` | `g.name`, `g.symbol`, `g.qubits`, `g.column`, `g.matrix`, `g.getMatrix()`; mutarea scria direct în `g.qubits` și `g.column` | `g.name()`, `g.symbol()`, `g.qubits()`, `g.column()`, `g.matrix()`, `g.setQubits()`, `g.setColumn()` |
+| `MeasureGate` | `getProjectors()` | `projectors()` |
+| `QuantumCircuit` | `c.qubits` (lista), `c.gates`, `c.getGates()`, parametrul `numColumns` (nefolosit), funcția `main()` goală | `c.qubitCount()`, `c.qubit(i)`, `c.gates()`; `numColumns` și `main()` scoase |
+| `Matrix` | `m.values`, `m.rows`, `m.cols`, `Matrix.column(v)` | `m.values()`, `m.rowCount()`, `m.columnCount()`, `Matrix.fromColumn(v)` (ca `QColor.fromRgb()`) |
+| `SimulationResult` | `getState()`, `getProbabilities()` | `state()`, `probabilities()` |
+
+- `qubits()`, `gates()`, `values()` și `probabilities()` întorc copii, deci listele interne nu pot fi schimbate din afară.
+- Comportamentul nu s-a schimbat. Constantele de clasă (`NAME`, `SYMBOL`, `ARITY`) au rămas.
+- Apelurile au fost actualizate peste tot: modelul, simulatorul, testele și **`ui/circuit_view.py` (Matei)**: 31 de citiri de tipul `gate.symbol` → `gate.symbol()`, pe 22 de rânduri, fără altă schimbare. Docstring-ul lui `showRejectedGate` spune acum că primește un `Gate`.
+
+**Logarea utilizării** (`circuit/usage_log.py`, nou; `main.py`; `circuit/circuit_model.py`):
+- `UsageLog` (derivat din `QObject`) scrie un fișier text pentru fiecare sesiune, `logs/sesiune_AAAA-LL-ZZ_HH-MM-SS.log`, lângă `main.py`. Fișierele sunt ignorate de git (regula `*.log` exista deja în `.gitignore`).
+- Doar ascultă semnalele: nu modifică circuitul și nu afișează nimic. Legăturile sunt în `main.connectUsageLog()`, la fel ca `connectModel()`.
+- La fiecare Run scrie o linie cu timpul de construire, numărul de qubiți și de porți, erorile și anulările, de ex.
+  `Simularea 1: timp de construire 16,2 s; qubiți: 3; porți: 2; erori: 1; anulări: 1`.
+  - **timpul de construire:** de la prima acțiune asupra circuitului (modificare sau plasare respinsă) de după pornire sau de după simularea anterioară, până la Run.
+    Include și încercările abandonate (de ex. Circuit nou), ca să măsoare tot timpul de lucru. Se măsoară cu `QElapsedTimer`;
+  - **erori:** plasările și mutările respinse, din două surse: `CircuitView.placementError` (celulă ocupată, poartă care nu încape) și `CircuitModel.validationError` (restul).
+    Fiecare eroare e numărată o singură dată, pentru că zona de circuit nu mai trimite cererea către model când o refuză;
+  - **anulări:** câte Anulează au avut efect (cu ceva de anulat).
+- Mai scrie: fiecare eroare și fiecare anulare / refacere, cu mesajul sau numele pasului; erorile de fișier; „Circuit nou”, „Fișier deschis”, „Fișier salvat”. La ieșire (`QApplication.aboutToQuit`) scrie totalurile sesiunii.
+- Mesajele folosesc termenii din glosar (simulare, anulare, refacere), ca să poată fi citate în raport.
+- Dacă folderul `logs/` nu poate fi creat, aplicația merge mai departe fără log (cu un mesaj în consolă).
+- `CircuitModel`: semnalele noi `undone(text)` și `redone(text)`, emise doar când undo / redo chiar a avut loc, cu numele pasului (`QUndoStack.undoText()`).
+  Înainte, o anulare nu se putea deosebi de orice altă modificare a circuitului.
+
+**Documentarea:**
+- `diagram.uml` (PlantUML), refăcut: diagrama de clase actuală, pe pachete (Qt, `ui`, `circuit`, `simulation`, `main.py`), cu semnalele și sloturile fiecărei clase, moștenirea din Qt, comenzile de undo, Toffoli, salvarea, dialogul „Circuit nou”, `QubitSpinBox`, `UsageLog` și o notă despre MVC.
+- Diagramele de secvență (PlantUML), câte un fișier pentru fiecare scenariu:
+  - `docs/secventa_plasare.puml`: plasarea unei porți, cu cele două ramuri de refuz (de zona de circuit și de model);
+  - `docs/secventa_run.puml`: Run, simularea (porți unitare și măsurare) și afișarea rezultatelor;
+  - `docs/secventa_salvare.puml`: salvarea, cu conexiunea directă prin care `_saveTo()` află rezultatul.
+- **Imaginile diagramelor nu sunt generate:** pe calculatorul lui Mihai nu există Java, PlantUML sau Graphviz.
+  Se pot genera cu extensia PlantUML din VS Code (are nevoie de Java) sau lipind conținutul fișierului pe plantuml.com.
+- `docs/chestionar.md` (nou), pentru evaluarea cu utilizatori: modul de desfășurare, textul pentru participant (inclusiv ce înregistrează logul), date despre participant, 6 sarcini care se încheie fiecare cu Run (deci câte o linie „Simularea N” în log), fișa de observație, SUS tradus în română cu calculul scorului, 8 întrebări despre interfață, 4 întrebări deschise și tabelul de centralizare.
+  - Răspunsurile așteptate la sarcini au fost verificate cu modelul și cu etichetele afișate (de ex. T2: stările 0 și 3, câte 50%; T4: starea 7, 100%).
+  - PDF-ul cu cerințele nu e în repository, deci nu s-a putut verifica dacă cere alt format.
+
+**Verificare:**
+- `test_logic.py` 9/9. Teste noi:
+  - „Logare”: fișierul sesiunii, rândurile în ordine, timpul de construire (măsurat peste o pauză de 0,15 s), simularea fără modificări, plasarea respinsă care pornește cronometrul, eroarea de fișier pe un singur rând, totalurile, `finish()` apelat de două ori;
+  - în „Model”: `undone` / `redone` doar pentru pașii efectuați;
+  - în „Matrici”: `values()` întoarce o copie.
+- Separat, fără fereastră vizibilă, cu un script temporar care nu este în repository: fereastra reală, legată cu `connectModel` și `connectUsageLog`;
+  plasarea H, CX, CCX și M prin zona de circuit; tooltip-ul CNOT; mutarea cu mouse-ul, inclusiv pe o celulă ocupată; poarta respinsă de model; ștergerea, undo / redo, Run.
+  Capturile arată porțile, umbra mutării, linia clasică și histograma ca înainte, iar logul a numărat cele 3 erori din ambele surse.
+
+**Observat, nereparat:**
+- `ui/circuit_view.py` (Matei) are clasa `PlacedGate` (dataclass), nefolosită, iar comentariul de la `self._cells` spune că dicționarul conține `PlacedGate`; de fapt conține porțile modelului (`Gate`).
+- Glosarul dă scurtătura Ctrl+Y pentru Refă, dar acțiunea folosește `QKeySequence.StandardKey.Redo`, care depinde de sistem (pe macOS este Cmd+Shift+Z).
+
+**Fișiere atinse:** noi `circuit/usage_log.py`, `docs/chestionar.md`, `docs/secventa_plasare.puml`, `docs/secventa_run.puml`, `docs/secventa_salvare.puml`; modificate `circuit/qubit.py`, `circuit/gate.py`, `circuit/quantum_circuit.py`, `circuit/circuit_model.py`, `simulation/matrix.py`, `simulation/simulation_result.py`, `simulation/simulator.py`, `main.py`, `test_logic.py`, `ui/circuit_view.py`, `diagram.uml`, `history.md`.
+Matei trebuie anunțat că porțile se citesc acum prin getteri (`gate.symbol()`, `gate.qubits()`, `gate.column()`) și că `ui/circuit_view.py` a fost actualizat. Cosette trebuie anunțată de `docs/chestionar.md`, apropiat de partea ei (evaluarea interfeței).
+
 ---
 
 ## Push-uri și pull-uri
@@ -434,8 +506,12 @@ Pentru commit-urile colegilor, push-ul lor a avut loc între data commit-ului ș
 | 29.10 12:29 | **push** (Mihai) | `05c3593` | trimite pe GitHub Etapa 6 („history.md updated”) |
 | 04.11 20:35 | **push** (Mihai) | `c39b602` | trimite pe GitHub Etapa 7 („histogram”) |
 | 05.11 12:16 | pull | `c1725c3` | `c1725c3` (Matei, Toffoli) |
+| 05.11 13:07 | **push** (Mihai) | `56cab01` | trimite pe GitHub Etapa 9 („save updated”) |
+| 21.11 17:16 | pull | `d13bc79` | `53b07ed` (Cosette), `a1459e7` (Matei), `3d870c8`, `8730de8`, `d13bc79` (Cosette) |
+| 22.11 10:56 | pull | `8eb495c` | `5c39b87`, `8eb495c` (Cosette) |
+| 03.12 12:22 | pull | `51d72cc` | `51d72cc` (Cosette) |
 
-Toate pull-urile au fost fast-forward. La 05.11.2026, `main` local și `origin/main` sunt la același commit, `c1725c3`.
+Toate pull-urile au fost fast-forward. La 03.12.2026, `main` local și `origin/main` sunt la același commit, `51d72cc`.
 
 ---
 
@@ -443,9 +519,10 @@ Toate pull-urile au fost fast-forward. La 05.11.2026, `main` local și `origin/m
 
 | Fișier | Rol |
 | --- | --- |
-| `main.py` | pornește aplicația (maximizată) și leagă modelul de interfață (`connectModel`) |
-| `circuit/circuit_model.py` | modelul MVC: semnale, comenzi, validare, undo/redo, Run, salvarea și încărcarea (formatul fișierului) |
-| `circuit/quantum_circuit.py`, `circuit/qubit.py`, `circuit/gate.py` | structura circuitului, porțile și `GATE_TYPES` (inclusiv Toffoli), limitele de qubiți și de pași |
+| `main.py` | pornește aplicația (maximizată), leagă modelul de interfață (`connectModel`) și logarea (`connectUsageLog`) |
+| `circuit/circuit_model.py` | modelul MVC: semnale, comenzi, validare, undo/redo (cu `undone` / `redone`), Run, salvarea și încărcarea (formatul fișierului) |
+| `circuit/usage_log.py` | logarea utilizării pentru evaluare: timpul de construire, erorile, anulările; un fișier pe sesiune |
+| `circuit/quantum_circuit.py`, `circuit/qubit.py`, `circuit/gate.py` | structura circuitului, porțile și `GATE_TYPES` (inclusiv Toffoli), limitele de qubiți și de pași; getteri în stil Qt |
 | `simulation/` | `Matrix`, `Simulator` (vectori de stare, porți pe oricâți qubiți, măsurare prin proiectori), `SimulationResult` |
 | `ui/main_window.py` | fereastra principală: meniuri, toolbar, dialoguri, bara de stare |
 | `ui/new_circuit_dialog.py` | dialogul „Circuit nou” (`QFormLayout`) și `QubitSpinBox`, folosit și în toolbar |
@@ -454,8 +531,9 @@ Toate pull-urile au fost fast-forward. La 05.11.2026, `main` local și `origin/m
 | `ui/results_view.py` | panoul Statistics: histograma și tabelul de rezultate |
 | `ui/svg_icons.py`, `ui/icons/` | iconițele SVG ale acțiunilor, desenate vectorial |
 | `ui/style.py` | ghidul de stil (culori, fonturi, spațieri, stiluri de desenare) |
-| `docs/` | glosarul, testul de redimensionare, testul de scalare, diagrama ierarhiei de widget-uri; capturile în `docs/capturi/` (`redimensionare/`, `scalare/`, `raport_intermediar/`) |
-| `diagram.uml` | diagrama UML inițială; **învechită** (PyQt6, clasele vechi `CircuitWidget`, `GatesWidget`, fără Toffoli și fără fișiere) |
+| `docs/` | glosarul, testul de redimensionare, testul de scalare, diagrama ierarhiei de widget-uri, chestionarul de evaluare, diagramele de secvență (`secventa_*.puml`); capturile în `docs/capturi/` (`redimensionare/`, `scalare/`, `raport_intermediar/`) |
+| `diagram.uml` | diagrama de clase (PlantUML), refăcută în Etapa 14 după codul actual |
+| `logs/` | fișierele de log ale sesiunilor (create la rulare, nu sunt în git) |
 | `test_logic.py` | testele logicii și ale modelului (`python test_logic.py`) |
 
 Contractele dintre componente (semnale, sloturi, formatul datelor) sunt descrise în docstring-ul de la începutul fiecărui modul:
@@ -469,14 +547,14 @@ Python-ul de sistem nu are PySide6, iar `numpy` nu este o dependență a proiect
 ## Ce a rămas de făcut
 
 - **Mihai:**
-  - logarea: timpul de construire a circuitului, numărul de erori și numărul de undo-uri;
-  - convențiile Qt în clasele vechi (`getGates()`, `getState()` etc.);
-  - documentarea: UML actualizat (cu Toffoli, salvarea și dialogul nou), diagrama de secvență, chestionarul;
+  - ~~logarea~~, ~~convențiile Qt în clasele vechi~~, ~~UML actualizat, diagrama de secvență, chestionarul~~: făcute în Etapa 14;
+  - imaginile diagramelor pentru raport, din `diagram.uml` și `docs/secventa_*.puml` (nu s-au putut genera pe calculatorul lui Mihai);
   - ~~testele la scalare~~, ~~înălțimea panoului Statistics~~: preluate și făcute de Cosette în Etapa 12.
 - **Matei:**
   - ~~porțile în coordonate locale~~, ~~tooltip pe circuit~~, ~~evidențierea porții din `validationError`~~: făcute în Etapa 10;
   - de verificat în PDF dacă se cer și alte stiluri `QPen` decât `DashLine`, `RoundCap`, `RoundJoin` și linia dublă;
-  - ~~de hotărât ce se face cu `ui/circuit_ui.py`~~: șters în `d13bc79`.
+  - ~~de hotărât ce se face cu `ui/circuit_ui.py`~~: șters în `d13bc79`;
+  - de șters clasa nefolosită `PlacedGate` din `ui/circuit_view.py` și de corectat comentariul de la `self._cells` (vezi Etapa 14).
 - **Cosette:**
   - ~~diacritice în textele din interfață, ca în glosar~~: făcute în Etapa 13;
   - justificarea designului în raport;
@@ -484,7 +562,9 @@ Python-ul de sistem nu are PySide6, iar `numpy` nu este o dependență a proiect
   - ~~cifra din spinbox-ul „Qubiti” nu se vede la textul „Foarte mare”~~: reparată în Etapa 13;
   - capturile din `docs/capturi/` sunt făcute înainte de diacritice; de refăcut cele care intră în raportul final;
   - dacă PDF-ul cere mai multe dialoguri cu `QFormLayout`, un candidat este „Preferințe” (mărimea textului, paleta pentru daltonism).
-- **Toți:** câte un branch pentru fiecare persoană (acum toată lumea lucrează pe `main`) și șablonul raportului.
+- **Toți:**
+  - evaluarea cu utilizatori după `docs/chestionar.md` și centralizarea rezultatelor din loguri și chestionare;
+  - câte un branch pentru fiecare persoană (acum toată lumea lucrează pe `main`) și șablonul raportului.
 
 ---
 

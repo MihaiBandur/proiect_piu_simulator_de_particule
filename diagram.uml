@@ -1,62 +1,205 @@
 @startuml
-title Quantum Circuit Simulator - PyQt6
+title Simulator de circuite cuantice - diagrama de clase (PySide6, MVC)
 
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
+skinparam shadowing false
+hide empty members
 
-package "GUI - PyQt6" {
-
-    class MainWindow {
-        - circuitWidget: CircuitWidget
-        - gatesWidget: GatesWidget
-        - statisticsWidget: StatisticsWidget
-        + runSimulation()
-        + clearCircuit()
-    }
-
-    class CircuitWidget {
-        - circuit: QuantumCircuit
-        + addGate()
-        + removeGate()
-        + paintEvent()
-    }
-
-    class GatesWidget {
-        + selectGate()
-    }
-
-    class StatisticsWidget {
-        + showResults()
-        + updateStatistics()
-    }
-
-    MainWindow *-- CircuitWidget
-    MainWindow *-- GatesWidget
-    MainWindow *-- StatisticsWidget
+' ---------------------------------------------------------------- clasele Qt folosite ca baza
+package "Qt (PySide6)" #EEEEEE {
+    class QObject
+    class QMainWindow
+    class QWidget
+    class QAbstractButton
+    class QAbstractScrollArea
+    class QDialog
+    class QSpinBox
+    class QUndoStack
+    class QUndoCommand
 }
 
-package "Circuit" {
+' ---------------------------------------------------------------- View: ui/
+package "ui (View)" {
+    class MainWindow {
+        -- semnale --
+        + newRequested(qubitCount, initialStates)
+        + openRequested(path)
+        + saveRequested(path)
+        + clearRequested()
+        + runRequested()
+        + undoRequested()
+        + redoRequested()
+        + qubitCountChanged(count)
+        + appearanceChanged()
+        -- sloturi --
+        + setModified(modified)
+        + setQubitCount(count)
+        + showPlacementError(message)
+        + showFileError(message)
+        + fileSaved(path)
+        + fileOpened(path)
+        -- actiuni din meniuri --
+        + newCircuit()
+        + openCircuit()
+        + save() : bool
+        + saveAs() : bool
+        + clearCircuit()
+        + setFontScale(scale)
+        + setColorblindMode(enabled)
+        + showAbout()
+        # closeEvent(event)
+    }
+
+    class GatePalette {
+        -- semnale --
+        + gateSelected(symbol)
+        + statusMessage(text)
+    }
+
+    class GateButton {
+        -- semnale --
+        + statusMessage(text)
+        --
+        + sizeHint() : QSize
+        # paintEvent(event)
+        # mouseMoveEvent(event)
+    }
+
+    class CircuitView {
+        -- semnale --
+        + gatePlaceRequested(symbol, qubits, column)
+        + gateRemoveRequested(column, qubit)
+        + gateMoveRequested(column, qubit, newColumn, newQubit)
+        + initialStateToggleRequested(qubit)
+        + selectedGateChanged(symbol)
+        + placementError(text)
+        + statusMessage(text)
+        -- sloturi --
+        + setCircuit(qubitCount, gates, initialStates)
+        + setSelectedGate(symbol)
+        + showRejectedGate(gate, message)
+        + refreshAppearance()
+        --
+        + sizeHint() : QSize
+        # paintEvent(event)
+    }
+
+    class ResultsView {
+        + setResults(probabilities)
+        + clearResults()
+        + refreshAppearance()
+    }
+
+    class HistogramView {
+        + setResults(probabilities)
+        + clearResults()
+        + refreshAppearance()
+        + sizeHint() : QSize
+        # paintEvent(event)
+    }
+
+    class NewCircuitDialog {
+        + qubitCount() : int
+        + initialStates() : list[int]
+    }
+
+    class QubitSpinBox {
+        + sizeHint() : QSize
+        + minimumSizeHint() : QSize
+    }
+}
+
+' ---------------------------------------------------------------- Model: circuit/
+package "circuit (Model)" {
+    class CircuitModel {
+        - _circuit : QuantumCircuit
+        - _simulator : Simulator
+        - _undoStack : QUndoStack
+        -- semnale --
+        + gateAdded(symbol, qubits, column)
+        + gateRemoved(symbol, qubits, column)
+        + gateMoved(symbol, oldQubits, oldColumn, newQubits, newColumn)
+        + circuitReset()
+        + qubitCountChanged(count)
+        + initialStateChanged(qubit, state)
+        + modifiedChanged(modified)
+        + validationError(gate, message)
+        + resultsReady(probabilities)
+        + fileSaved(path)
+        + fileOpened(path)
+        + fileError(message)
+        + undone(text)
+        + redone(text)
+        -- sloturi (comenzi) --
+        + addGate(symbol, qubits, column)
+        + removeGate(column, qubit)
+        + moveGate(column, qubit, newColumn, newQubit)
+        + clear()
+        + setQubitCount(count)
+        + setInitialState(qubit, state)
+        + toggleInitialState(qubit)
+        + newCircuit(qubitCount, initialStates)
+        + saveFile(path)
+        + openFile(path)
+        + undo()
+        + redo()
+        + run()
+        -- proprietati --
+        + qubitCount() : int
+        + gates() : list[Gate]
+        + initialState(qubit) : int
+        + initialStates() : list[int]
+        + isModified() : bool
+        + setModified(modified)
+        + undoStack() : QUndoStack
+    }
+
+    class AddGateCommand
+    class RemoveGateCommand
+    class MoveGateCommand
+    class SetInitialStateCommand
+    class RestoreCommand
+
+    class CircuitFileError
 
     class QuantumCircuit {
-        - qubits: List~Qubit~
-        - gates: List~Gate~
-        + addGate(gate)
+        - _qubits : list[Qubit]
+        - _gates : list[Gate]
+        + qubitCount() : int
+        + setQubitCount(n)
+        + qubit(index) : Qubit
+        + gates() : list[Gate]
+        + gateAt(qubit, column) : Gate
+        + isValidGate(gate) : bool
+        + addGate(gate) : bool
         + removeGate(gate)
-        + getGates()
+        + clear()
     }
 
     class Qubit {
-        - index: int
-        - state: int
+        - _index : int
+        - _state : int
+        + index() : int
+        + state() : int
         + setState(state)
-        + getState()
     }
 
     abstract class Gate {
-        - name: str
-        - symbol: str
-        - matrix: Matrix
-        + getMatrix()
+        {static} NAME : str
+        {static} SYMBOL : str
+        {static} ARITY : int
+        - _qubits : list[int]
+        - _column : int
+        - _matrix : Matrix
+        + name() : str
+        + symbol() : str
+        + qubits() : list[int]
+        + setQubits(qubits)
+        + column() : int
+        + setColumn(column)
+        + matrix() : Matrix
+        # _createMatrix() : Matrix {abstract}
     }
 
     class HGate
@@ -64,57 +207,117 @@ package "Circuit" {
     class YGate
     class ZGate
     class CNOTGate
+    class ToffoliGate
+    class MeasureGate {
+        + projectors() : list[Matrix]
+    }
 
-    Gate <|-- HGate
-    Gate <|-- XGate
-    Gate <|-- YGate
-    Gate <|-- ZGate
-    Gate <|-- CNOTGate
-
-    QuantumCircuit *-- Qubit
-    QuantumCircuit *-- Gate
+    class UsageLog {
+        + path() : str
+        -- sloturi --
+        + circuitChanged()
+        + placementError(message)
+        + fileError(message)
+        + undone(text)
+        + redone(text)
+        + runFinished(qubitCount, gateCount)
+        + note(text)
+        + finish()
+    }
 }
 
-package "Simulation" {
-
+' ---------------------------------------------------------------- simulation/
+package "simulation" {
     class Simulator {
-        + simulate(circuit): SimulationResult
-        + applyGate(state, gate): Matrix
+        + simulate(circuit) : SimulationResult
+        + applyGate(state, gate) : Matrix
+        + measure(state, gate) : list[Matrix]
     }
 
     class SimulationResult {
-        - state: Matrix
-        - probabilities: dict
-        + getState()
-        + getProbabilities()
+        - _state : Matrix
+        - _probabilities : dict
+        + state() : Matrix
+        + probabilities() : dict
     }
 
     class Matrix {
-        - values: list
-        + multiply(other)
-        + tensor(other)
+        - _values : list[list[complex]]
+        + identity(n) : Matrix {static}
+        + fromColumn(vector) : Matrix {static}
+        + rowCount() : int
+        + columnCount() : int
+        + values() : list[list[complex]]
+        + multiply(other) : Matrix
+        + tensor(other) : Matrix
+        + toList() : list[complex]
     }
-
-    Simulator --> QuantumCircuit
-    Simulator --> Gate
-    Simulator --> Matrix
-    Simulator --> SimulationResult
 }
 
-package "Statistics" {
-
-    class Statistics {
-        + calculate(result)
-        + probability(state)
-        + mostProbableState()
+' ---------------------------------------------------------------- main.py
+package "main.py" {
+    class "main" as MainModule <<modul>> {
+        + connectModel(model, window)
+        + connectUsageLog(log, model, window)
     }
-
-    Statistics --> SimulationResult
 }
 
-MainWindow --> QuantumCircuit
-CircuitWidget --> QuantumCircuit
-MainWindow --> Simulator
-MainWindow --> Statistics
-StatisticsWidget --> Statistics
+' ---------------------------------------------------------------- mostenire din Qt
+QMainWindow <|-- MainWindow
+QWidget <|-- GatePalette
+QAbstractButton <|-- GateButton
+QAbstractScrollArea <|-- CircuitView
+QWidget <|-- ResultsView
+QWidget <|-- HistogramView
+QDialog <|-- NewCircuitDialog
+QSpinBox <|-- QubitSpinBox
+QObject <|-- CircuitModel
+QObject <|-- UsageLog
+QUndoCommand <|-- AddGateCommand
+QUndoCommand <|-- RemoveGateCommand
+QUndoCommand <|-- MoveGateCommand
+QUndoCommand <|-- SetInitialStateCommand
+QUndoCommand <|-- RestoreCommand
+
+' ---------------------------------------------------------------- compozitia interfetei
+MainWindow *-- GatePalette
+MainWindow *-- CircuitView
+MainWindow *-- ResultsView
+MainWindow *-- QubitSpinBox : toolbar
+MainWindow ..> NewCircuitDialog : creeaza la File > Nou
+NewCircuitDialog *-- QubitSpinBox
+GatePalette *-- "7" GateButton
+ResultsView *-- HistogramView
+CircuitView ..> Gate : afiseaza
+
+' ---------------------------------------------------------------- modelul
+CircuitModel *-- QuantumCircuit
+CircuitModel *-- Simulator
+CircuitModel *-- QUndoStack
+QUndoStack o-- "*" QUndoCommand
+CircuitModel ..> CircuitFileError : la deschiderea unui fisier
+QuantumCircuit *-- "1..5" Qubit
+QuantumCircuit o-- "*" Gate
+
+Gate <|-- HGate
+Gate <|-- XGate
+Gate <|-- YGate
+Gate <|-- ZGate
+Gate <|-- CNOTGate
+Gate <|-- ToffoliGate
+Gate <|-- MeasureGate
+Gate *-- Matrix
+
+Simulator ..> QuantumCircuit : citeste
+Simulator ..> SimulationResult : creeaza
+SimulationResult o-- Matrix
+
+' ---------------------------------------------------------------- legaturile MVC
+MainModule ..> MainWindow : semnale si sloturi
+MainModule ..> CircuitModel : semnale si sloturi
+MainModule ..> UsageLog : semnale si sloturi
+
+note "View si Model nu se cunosc direct:\nmain.connectModel() leaga cererile interfetei\nde comenzile modelului, iar semnalele modelului\nde sloturile interfetei." as MvcNote
+MvcNote .. MainModule
+
 @enduml

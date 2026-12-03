@@ -12,19 +12,35 @@ class Gate(ABC):
     ARITY = 1  # no of qubits
 
     def __init__(self, qubits: List[int], column: int):
-        self.name: str = self.NAME
-        self.symbol: str = self.SYMBOL
         # pentru CNOT: [control, tinta]; pentru Toffoli: [control1, control2, tinta]
-        self.qubits: List[int] = list(qubits)
-        self.column: int = column
-        self.matrix: Matrix = self._createMatrix()
+        self._qubits: List[int] = list(qubits)
+        self._column: int = column
+        self._matrix: Matrix = self._createMatrix()
 
     @abstractmethod
     def _createMatrix(self) -> Matrix:
         ...
 
-    def getMatrix(self) -> Matrix:
-        return self.matrix
+    def name(self) -> str:
+        return self.NAME
+
+    def symbol(self) -> str:
+        return self.SYMBOL
+
+    def qubits(self) -> List[int]:
+        return list(self._qubits)
+
+    def setQubits(self, qubits: List[int]):
+        self._qubits = list(qubits)
+
+    def column(self) -> int:
+        return self._column
+
+    def setColumn(self, column: int):
+        self._column = column
+
+    def matrix(self) -> Matrix:
+        return self._matrix
 
 
 class HGate(Gate):
@@ -70,7 +86,7 @@ class ToffoliGate(Gate):
     def _createMatrix(self):
         # ordinea bazei: |control1, control2, tinta>; tinta se inverseaza doar cand ambele controale sunt 1,
         # deci identitatea 8x8 cu randurile |110> (6) si |111> (7) schimbate intre ele
-        rows = Matrix.identity(8).values
+        rows = Matrix.identity(8).values()
         rows[6], rows[7] = rows[7], rows[6]
         return Matrix(rows)
 
@@ -82,7 +98,7 @@ class MeasureGate(Gate):
         # masurarea nu este o operatie unitara; simulatorul foloseste proiectorii
         return None
 
-    def getProjectors(self) -> List[Matrix]:
+    def projectors(self) -> List[Matrix]:
         """Proiectorii pe |0> si |1> ai qubitului masurat."""
         return [Matrix([[1, 0], [0, 0]]), Matrix([[0, 0], [0, 1]])]
 

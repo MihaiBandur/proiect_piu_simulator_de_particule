@@ -30,7 +30,7 @@ def probabilities(circuit):
     """Probabilitatile nenule ale circuitului, rotunjite pentru comparatie."""
     from simulation.simulator import Simulator
 
-    result = Simulator().simulate(circuit).getProbabilities()
+    result = Simulator().simulate(circuit).probabilities()
     return {state: round(p, 6) for state, p in result.items() if p > 1e-9}
 
 
@@ -38,9 +38,9 @@ def test_qubit():
     from circuit.qubit import Qubit
 
     q = Qubit(0)
-    assert q.getState() == 0
+    assert q.state() == 0 and q.index() == 0
     q.setState(1)
-    assert q.getState() == 1
+    assert q.state() == 1
     expect_value_error(q.setState, 2)
 
 
@@ -48,8 +48,11 @@ def test_matrices():
     from simulation.matrix import Matrix
 
     x = Matrix([[0, 1], [1, 0]])
-    assert x.multiply(Matrix.column([1, 0])).toList() == [0, 1]
-    assert x.tensor(Matrix.identity(2)).rows == 4
+    assert x.multiply(Matrix.fromColumn([1, 0])).toList() == [0, 1]
+    assert x.tensor(Matrix.identity(2)).rowCount() == 4
+    # values() da o copie: matricea nu poate fi schimbata din afara
+    x.values()[0][0] = 5
+    assert x.values()[0][0] == 0
 
 
 def test_gates():
@@ -59,7 +62,7 @@ def test_gates():
     assert set(GATE_TYPES) == {"H", "X", "Y", "Z", "CX", "CCX", "M"}
 
     # Toffoli: permutarea care schimba doar |110> cu |111>
-    m = ToffoliGate([0, 1, 2], 0).getMatrix().values
+    m = ToffoliGate([0, 1, 2], 0).matrix().values()
     for row in range(8):
         expected = {6: 7, 7: 6}.get(row, row)
         assert m[row] == [1 if col == expected else 0 for col in range(8)], f"randul {row}"
@@ -87,7 +90,7 @@ def test_circuit():
 
     for n in (0, -1, 6):
         expect_value_error(c.setQubitCount, n)
-    assert len(c.qubits) == 2
+    assert c.qubitCount() == 2
     expect_value_error(QuantumCircuit, 0)
 
 
@@ -107,17 +110,17 @@ def test_simulator():
     c.addGate(MeasureGate([0], 1))
     c.addGate(HGate([0], 2))
     assert probabilities(c) == {"0": 0.5, "1": 0.5}
-    assert Simulator().simulate(c).getState() is None
+    assert Simulator().simulate(c).state() is None
 
     # masurare cu rezultat sigur: qubitii raman intr-o singura stare
     c = QuantumCircuit(1)
     c.addGate(MeasureGate([0], 0))
     assert probabilities(c) == {"0": 1.0}
-    assert Simulator().simulate(c).getState() is not None
+    assert Simulator().simulate(c).state() is not None
 
     # CNOT cu tinta deasupra controlului (cum il plaseaza zona de circuit pe ultimul qubit)
     c = QuantumCircuit(2)
-    c.qubits[1].setState(1)
+    c.qubit(1).setState(1)
     c.addGate(CNOTGate([1, 0], 0))
     assert probabilities(c) == {"11": 1.0}
 
@@ -129,7 +132,7 @@ def test_toffoli():
     def run(states, qubits, n=3):
         c = QuantumCircuit(n)
         for q, s in enumerate(states):
-            c.qubits[q].setState(s)
+            c.qubit(q).setState(s)
         c.addGate(ToffoliGate(qubits, 0))
         return probabilities(c)
 
@@ -146,7 +149,7 @@ def test_toffoli():
 
     # un control in superpozitie: jumatate din cazuri inverseaza tinta
     c = QuantumCircuit(3)
-    c.qubits[1].setState(1)
+    c.qubit(1).setState(1)
     c.addGate(HGate([0], 0))
     c.addGate(ToffoliGate([0, 1, 2], 1))
     assert probabilities(c) == {"010": 0.5, "111": 0.5}
@@ -162,7 +165,7 @@ def test_model():
     model.resultsReady.connect(lambda result: events.append(("results", result)))
 
     def layout():
-        return sorted((g.symbol, g.qubits, g.column) for g in model.gates())
+        return sorted((g.symbol(), g.qubits(), g.column()) for g in model.gates())
 
     model.addGate("H", [0], 0)
     model.addGate("CX", [0, 1], 1)
@@ -226,6 +229,83 @@ def test_model():
     model.newCircuit(9, [0] * 9)
     assert events[-1][0] == "error" and model.qubitCount() == 4
 
+    # undone / redone: doar pasii efectuati, cu numele lor (pentru logare)
+    undone, redone = [], []
+    model.undone.connect(undone.append)
+    model.redone.connect(redone.append)
+    model.newCircuit()
+    model.undo()                        # istoric gol: nimic de anulat
+    model.addGate("H", [0], 0)
+    model.undo()
+    model.redo()
+    model.redo()                        # nimic de refacut
+    assert undone == ["Plasează poarta Hadamard"] and redone == ["Plasează poarta Hadamard"]
+
+
+def test_usage_log():
+    import os
+    import re
+    import tempfile
+    import time
+
+    from circuit.circuit_model import CircuitModel
+    from circuit.usage_log import UsageLog, formatDuration
+
+    assert formatDuration(16_240) == "16,2 s" and formatDuration(289_000) == "4 min 49 s"
+
+    with tempfile.TemporaryDirectory() as folder:
+        model = CircuitModel()
+        log = UsageLog(os.path.join(folder, "logs"))
+        try:
+            # legaturile din main.connectUsageLog care nu au nevoie de fereastra
+            for signal in (model.gateAdded, model.gateRemoved, model.gateMoved,
+                           model.initialStateChanged, model.circuitReset):
+                signal.connect(log.circuitChanged)
+            model.validationError.connect(lambda _gate, message: log.placementError(message))
+            model.fileError.connect(log.fileError)
+            model.undone.connect(log.undone)
+            model.redone.connect(log.redone)
+            model.resultsReady.connect(lambda _r: log.runFinished(model.qubitCount(), len(model.gates())))
+
+            model.addGate("H", [0], 0)          # cronometrul porneste aici
+            time.sleep(0.15)
+            model.addGate("X", [0], 0)          # celula ocupata
+            model.addGate("CX", [0, 1], 1)
+            model.undo()
+            model.redo()
+            model.run()
+            model.run()                         # fara modificari
+            model.addGate("CX", [2, 2], 3)      # doar o plasare respinsa: tot construire
+            model.run()
+            model.openFile(os.path.join(folder, "nu-exista.json"))
+        finally:
+            log.finish()
+        log.finish()                            # a doua oara nu mai scrie nimic
+
+        path = log.path()
+        assert os.path.dirname(path) == os.path.join(folder, "logs")
+        assert re.fullmatch(r"sesiune_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.log", os.path.basename(path)), path
+        with open(path, encoding="utf-8") as file:
+            rows = [line.rstrip("\n") for line in file]
+
+    assert all(re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  ", row) for row in rows), rows
+    lines = [row.split("  ", 1)[1] for row in rows]
+    assert len(lines) == 10, lines
+    assert lines[0] == "Sesiune pornită"
+    assert lines[1] == "Eroare: Celula este ocupată de altă poartă."
+    assert lines[2:4] == ["Anulare: Plasează poarta CNOT", "Refacere: Plasează poarta CNOT"]
+    match = re.fullmatch(r"Simularea 1: timp de construire (\d+),(\d) s; qubiți: 3; porți: 2; erori: 1; anulări: 1",
+                         lines[4])
+    assert match and float(f"{match[1]}.{match[2]}") >= 0.1, lines[4]
+    assert lines[5] == ("Simularea 2: timp de construire 0,0 s (circuit nemodificat); qubiți: 3; porți: 2; "
+                        "erori: 0; anulări: 0")
+    assert lines[6] == "Eroare: Qubitul de control și qubitul țintă trebuie să fie diferiți."
+    assert re.fullmatch(r"Simularea 3: timp de construire \d+,\d s; qubiți: 3; porți: 2; erori: 1; anulări: 0",
+                        lines[7]), lines[7]
+    assert lines[8].startswith("Eroare de fișier: Fișierul nu-exista.json nu poate fi citit. "), lines[8]
+    assert re.fullmatch(r"Sesiune încheiată după \d+,\d s: simulări: 3; erori: 2; erori de fișier: 1; "
+                        r"anulări: 1; refaceri: 1", lines[9]), lines[9]
+
 
 def test_files():
     import json
@@ -241,7 +321,7 @@ def test_files():
     model.fileError.connect(errors.append)
 
     def layout(m):
-        return sorted((g.symbol, g.qubits, g.column) for g in m.gates())
+        return sorted((g.symbol(), g.qubits(), g.column()) for g in m.gates())
 
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "circuit.json")
@@ -339,6 +419,7 @@ def main():
         ("Poarta Toffoli", test_toffoli),
         ("Model (semnale, validare, undo/redo)", test_model),
         ("Fisiere (salvare, incarcare, fisiere corupte)", test_files),
+        ("Logare (timp de construire, erori, anulări)", test_usage_log),
     ]
 
     results = [run_test(name, function) for name, function in tests]

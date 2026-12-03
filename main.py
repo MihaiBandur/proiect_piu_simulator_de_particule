@@ -1,11 +1,16 @@
 # Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
 # si unde a ramas proiectul.
+import os
 import sys
 
 from PySide6.QtWidgets import QApplication
 
 from circuit.circuit_model import CircuitModel
+from circuit.usage_log import UsageLog
 from ui.main_window import MainWindow
+
+# fisierele de log ale sesiunilor, langa aplicatie (ignorate de git)
+LOG_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs")
 
 
 def connectModel(model, window):
@@ -57,12 +62,33 @@ def connectModel(model, window):
     refreshCircuit()
 
 
+def connectUsageLog(log, model, window):
+    """Leaga logarea de model si de zona de circuit. Logarea doar asculta, nu schimba nimic."""
+    for signal in (model.gateAdded, model.gateRemoved, model.gateMoved,
+                   model.initialStateChanged, model.circuitReset):
+        signal.connect(log.circuitChanged)
+    # erorile de plasare vin din doua locuri: zona de circuit le refuza pe cele vizibile pe ecran
+    # (celula ocupata, poarta care nu incape), iar modelul pe restul; fiecare eroare ajunge o singura data
+    window.circuitView.placementError.connect(log.placementError)
+    model.validationError.connect(lambda _gate, message: log.placementError(message))
+    model.fileError.connect(log.fileError)
+    model.undone.connect(log.undone)
+    model.redone.connect(log.redone)
+    model.resultsReady.connect(lambda _results: log.runFinished(model.qubitCount(), len(model.gates())))
+    window.newRequested.connect(lambda count, _states: log.note(f"Circuit nou cu {count} qubiți"))
+    model.fileOpened.connect(lambda path: log.note(f"Fișier deschis: {os.path.basename(path)}"))
+    model.fileSaved.connect(lambda path: log.note(f"Fișier salvat: {os.path.basename(path)}"))
+
+
 if __name__ == "__main__":
     app = QApplication(sys.argv)
 
     window = MainWindow()
     model = CircuitModel(app)
     connectModel(model, window)
+    usageLog = UsageLog(LOG_FOLDER, app)
+    connectUsageLog(usageLog, model, window)
+    app.aboutToQuit.connect(usageLog.finish)
     window.resize(window.sizeHint())
     window.showMaximized()
 

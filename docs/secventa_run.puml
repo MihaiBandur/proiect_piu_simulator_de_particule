@@ -1,0 +1,44 @@
+@startuml
+title Diagrama de secventa 2 - Run: simularea si afisarea rezultatelor
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor Utilizator
+participant ":MainWindow" as Window
+participant ":CircuitModel" as Model
+participant ":Simulator" as Sim
+participant ":QuantumCircuit" as Circuit
+participant ":ResultsView" as Results
+participant ":HistogramView" as Histogram
+participant ":UsageLog" as Log
+
+Utilizator -> Window : Run (butonul din toolbar sau F5)
+Window -> Model : runRequested() -> run()
+Model -> Sim : simulate(circuit)
+Sim -> Circuit : qubitCount(), qubit(i).state()
+Sim -> Sim : starea initiala = produsul tensorial al qubitilor
+Sim -> Circuit : gates()
+
+loop pentru fiecare poarta, in ordinea pasilor
+    alt MeasureGate
+        Sim -> Sim : measure(stare, poarta) - proiectorii |0> si |1>, starea se imparte in ramuri
+    else poarta unitara (H, X, Y, Z, CX, CCX)
+        Sim -> Sim : applyGate(stare, poarta) - matricea extinsa la 2^n x 2^n
+    end
+end
+
+create participant ":SimulationResult" as Result
+Sim -> Result : SimulationResult(stare, probabilitati)
+Sim --> Model : rezultat
+Model -> Result : probabilities()
+
+Model -> Results : resultsReady(probabilitati) -> setResults(probabilitati)
+Results -> Histogram : setResults(probabilitati)
+Histogram -> Histogram : _relayout() - barele, etichetele, rezultatul maxim
+Results -> Results : _fillTable() - starea in hexa, valorile qubitilor, probabilitatea
+Model -> Log : resultsReady -> runFinished(qubitCount, gateCount)
+Log -> Log : scrie "Run N: timp de construire ...; erori: ...; undo: ..."
+
+@enduml

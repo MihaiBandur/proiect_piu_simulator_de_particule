@@ -1,0 +1,58 @@
+@startuml
+title Diagrama de secventa 1 - plasarea unei porti (click in paleta, apoi click pe circuit)
+
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+autonumber
+
+actor Utilizator
+participant ":GatePalette" as Palette
+participant ":CircuitView" as View
+participant ":CircuitModel" as Model
+participant ":QUndoStack" as Stack
+participant ":QuantumCircuit" as Circuit
+participant ":MainWindow" as Window
+participant ":ResultsView" as Results
+participant ":UsageLog" as Log
+
+Utilizator -> Palette : click pe poarta H
+Palette -> View : gateSelected("H") -> setSelectedGate("H")
+View -> Window : statusMessage("Poarta Hadamard selectată. ...")
+
+Utilizator -> View : click pe celula (q0, pasul 1)
+View -> View : _validate("H", 0, 0)
+
+alt celula ocupata sau poarta care nu incape (refuzata de zona de circuit)
+    View -> View : _markRejected() - celula in rosu 1,5 s
+    View -> Window : placementError(mesaj) -> showPlacementError(mesaj)
+    View -> Log : placementError(mesaj) - eroare numarata
+
+else celula libera
+    View -> Model : gatePlaceRequested("H", [0], 0) -> addGate("H", [0], 0)
+    Model -> Model : _placementError(gate)
+
+    alt poarta invalida (refuzata de model)
+        Model -> View : validationError(gate, mesaj) -> showRejectedGate(gate)
+        Model -> Window : validationError -> showPlacementError(mesaj)
+        Model -> Log : validationError -> placementError(mesaj)
+
+    else poarta valida
+        Model -> Stack : push(AddGateCommand)
+        Stack -> Model : AddGateCommand.redo() -> _insertGate(gate)
+        Model -> Circuit : addGate(gate)
+        Model -> View : gateAdded("H", [0], 0) -> setCircuit(qubitCount, gates, initialStates)
+        Model -> Results : gateAdded -> clearResults()
+        Model -> Log : gateAdded -> circuitChanged() - porneste cronometrul
+        Stack -> Model : cleanChanged(false)
+        Model -> Window : modifiedChanged(true) -> setModified(true) - "*" in titlu
+        Stack -> Window : canUndoChanged(true) - Anulează devine activ
+    end
+end
+
+note over View, Model
+Zona de circuit si modelul nu se cunosc:
+toate legaturile sunt facute in main.py
+(connectModel, connectUsageLog).
+end note
+
+@enduml
