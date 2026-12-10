@@ -39,13 +39,16 @@ Masurare: simbolul aparatului de masura (arc si ac). Dupa masurare, firul qubitu
 linie clasica (linie dubla) pana la urmatoarea poarta de pe acelasi qubit: intre ele, qubitul
 are o valoare sigura, 0 sau 1. Simulatorul permite porti dupa masurare, deci linia clasica nu
 merge neaparat pana la capatul circuitului.
+Sub fiecare masurare plasata apare ancila ei (a0, a1, ...): qubitul auxiliar in care simulatorul
+copiaza rezultatul. Ancilele sunt numerotate in ordinea masurarilor (dupa pas, apoi dupa qubit),
+la fel ca in simulation/simulator.py.
 
 Desenare: fiecare poarta se deseneaza in coordonatele ei locale (save / translate / restore).
 Porti pe un qubit si masurare: originea in centrul portii. Porti controlate: originea pe coloana
 portii, la inaltimea firului q0, deci qubitul q are y local = q * inaltimea unui rand.
 
-Tooltip: peste o poarta plasata apar numele, descrierea, qubitii si pasul; peste eticheta unui
-qubit, starea lui initiala.
+Tooltip: peste o poarta plasata apar numele, descrierea, qubitii si pasul (la masurare, si ancila);
+peste eticheta unui qubit, starea lui initiala.
 
 Poarta respinsa: la orice plasare sau mutare refuzata (de vedere sau de model, prin
 validationError), celulele portii sunt colorate in rosu si conturate cateva clipe.
@@ -92,6 +95,7 @@ class CircuitView(QAbstractScrollArea):
         self._initialStates = []
         self._gates = []            # portile modelului (Gate); la CX / CCX tinta e ultimul qubit
         self._cells = {}            # (coloana, qubit) -> Gate, pentru fiecare qubit atins de poarta
+        self._ancillas = {}         # poarta de masurare (Gate) -> indicele ancilei ei
         self._tool = ""             # poarta aleasa din paleta
         self._dragSymbol = ""       # poarta aflata in curs de tragere
         self._hover = None          # (rand, coloana) sub mouse
@@ -123,6 +127,12 @@ class CircuitView(QAbstractScrollArea):
         self._initialStates = (states + [0] * qubitCount)[:qubitCount]
         self._gates = list(gates)
         self._cells = {(g.column(), q): g for g in self._gates for q in g.qubits()}
+        # aceeasi ordine ca in simulator: dupa pas, apoi dupa qubit
+        measures = sorted(
+            (g for g in self._gates if self._role(g.symbol()) == ROLE_MEASURE),
+            key=lambda g: (g.column(), g.qubits()),
+        )
+        self._ancillas = {g: index for index, g in enumerate(measures)}
         # selectia ramane pe aceeasi poarta (si dupa o mutare), cat timp poarta exista
         if self._selected not in self._gates:
             self._selected = None
@@ -479,6 +489,8 @@ class CircuitView(QAbstractScrollArea):
             lines.append("Control: " + ", ".join(f"q{q}" for q in controls) + f" &nbsp;Țintă: q{target}")
         else:
             lines.append("Qubit: " + ", ".join(f"q{q}" for q in gate.qubits()))
+        if gate in self._ancillas:
+            lines.append(f"Rezultatul se copiază în ancila a{self._ancillas[gate]}.")
         lines.append(f"Pasul {gate.column() + 1}")
         return "<br>".join(lines)
 
@@ -687,6 +699,19 @@ class CircuitView(QAbstractScrollArea):
             if gate is self._selected:
                 self._paintSelectionHalo(painter, gate)
             self._drawGate(painter, gate.symbol(), gate.qubits(), gate.column())
+            if gate in self._ancillas:
+                self._drawAncillaLabel(painter, gate)
+
+    def _drawAncillaLabel(self, painter, gate):
+        """Eticheta ancilei (a0, a1, ...) sub poarta de masurare, in marginea celulei."""
+        painter.save()
+        painter.translate(self._center(gate.qubits()[0], gate.column()))
+        painter.setFont(self._labelFont())
+        painter.setPen(self.palette().text().color())
+        top = self._side / 2 + style.CIRCUIT_ANCILLA_GAP
+        rect = QRectF(-self._cellW / 2, top, self._cellW, self._cellH)
+        painter.drawText(rect, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop, f"a{self._ancillas[gate]}")
+        painter.restore()
 
     def _paintSelectionHalo(self, painter, gate):
         rows = sorted(gate.qubits())

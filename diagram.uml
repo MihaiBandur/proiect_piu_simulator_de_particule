@@ -171,6 +171,7 @@ package "circuit (Model)" {
         + qubit(index) : Qubit
         + gates() : list[Gate]
         + gateAt(qubit, column) : Gate
+        + measurementCount() : int
         + isValidGate(gate) : bool
         + addGate(gate) : bool
         + removeGate(gate)
@@ -209,7 +210,7 @@ package "circuit (Model)" {
     class CNOTGate
     class ToffoliGate
     class MeasureGate {
-        + projectors() : list[Matrix]
+        matrix() = CNOT pe |qubit, ancila>
     }
 
     class UsageLog {
@@ -231,13 +232,16 @@ package "simulation" {
     class Simulator {
         + simulate(circuit) : SimulationResult
         + applyGate(state, gate) : Matrix
-        + measure(state, gate) : list[Matrix]
+        + measure(state, gate, ancilla) : Matrix
+        - _apply(state, matrix, qubits) : Matrix
     }
 
     class SimulationResult {
         - _state : Matrix
         - _probabilities : dict
+        - _ancillaCount : int
         + state() : Matrix
+        + ancillaCount() : int
         + probabilities() : dict
     }
 

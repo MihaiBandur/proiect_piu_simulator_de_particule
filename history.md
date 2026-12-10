@@ -485,7 +485,7 @@ Lucru făcut de Mihai împreună cu Claude Code, peste commit-ul `51d72cc`: loga
 **Fișiere atinse:** noi `circuit/usage_log.py`, `docs/chestionar.md`, `docs/secventa_plasare.puml`, `docs/secventa_run.puml`, `docs/secventa_salvare.puml`; modificate `circuit/qubit.py`, `circuit/gate.py`, `circuit/quantum_circuit.py`, `circuit/circuit_model.py`, `simulation/matrix.py`, `simulation/simulation_result.py`, `simulation/simulator.py`, `main.py`, `test_logic.py`, `ui/circuit_view.py`, `diagram.uml`, `history.md`.
 Matei trebuie anunțat că porțile se citesc acum prin getteri (`gate.symbol()`, `gate.qubits()`, `gate.column()`) și că `ui/circuit_view.py` a fost actualizat. Cosette trebuie anunțată de `docs/chestionar.md`, apropiat de partea ei (evaluarea interfeței).
 
-### Etapa 15 — Curățenia din zona de circuit (10 decembrie 2026, necomis)
+### Etapa 15 — Curățenia din zona de circuit (10 decembrie 2026, Matei, commit `afe5c45`)
 
 Lucru făcut cu Claude Code, peste commit-ul `c444421`. Un task al lui Matei din „Ce a rămas de făcut”.
 
@@ -500,6 +500,56 @@ Lucru făcut cu Claude Code, peste commit-ul `c444421`. Un task al lui Matei din
 
 **Fișiere atinse:** `ui/circuit_view.py`, `history.md`.
 Matei trebuie anunțat că `PlacedGate` a fost scoasă din fișierul lui.
+
+### Etapa 16 — Măsurarea cu qubit ancilă (10 decembrie 2026, necomis)
+
+Lucru făcut cu Claude Code. Măsurarea nu mai folosește proiectori, ci principiul măsurării amânate.
+
+**Cum se simulează măsurarea** (`simulation/simulator.py`, `circuit/gate.py`):
+- fiecare poartă M primește în simulare un qubit ancilă nou, pornit din |0⟩; măsurarea este un CNOT de la qubitul măsurat la ancilă, care copiază rezultatul în ancilă;
+- matricea lui `MeasureGate` este acum acest CNOT (baza |qubit, ancilă⟩); `projectors()` a fost scoasă;
+- ancilele se pun în vectorul de stare după qubiții circuitului, în ordinea măsurărilor (după pas, apoi după qubit);
+- toate operațiile sunt unitare: nu mai există ramuri, iar starea finală este mereu un singur vector, cu qubiții și ancilele;
+- probabilitățile din `resultsReady` sunt tot ale qubiților circuitului (suma peste valorile ancilelor), deci histograma, tabelul și formatul semnalului nu s-au schimbat;
+- `SimulationResult.state()` nu mai întoarce niciodată `None`: dă vectorul cu ancile. `ancillaCount()` este nou. `Simulator.measure(state, gate, ancilla)` întoarce o singură stare;
+- porțile se aplică direct pe vectorul de stare (`_apply`), fără matricea completă 2^n × 2^n; `_expand` și `_expandSingle` au fost scoase.
+  Cu 5 qubiți, 5 măsurări și 500 de porți Toffoli, Run durează circa 0,08 s (simulatorul vechi: circa 2,5 s, din cauza celor 32 de ramuri).
+
+**Limita măsurărilor** (`circuit/quantum_circuit.py`, `circuit/circuit_model.py`):
+- `MAX_MEASUREMENTS = 5`: fiecare ancilă dublează vectorul de stare (5 qubiți + 5 ancile = 1024 de amplitudini);
+- `QuantumCircuit.measurementCount()` este nouă; `addGate` refuză a 6-a măsurare;
+- modelul respinge a 6-a poartă M cu `validationError` („Circuitul poate avea cel mult 5 măsurări.”), deci poarta e evidențiată cu roșu și mesajul apare în bara de stare; mutarea unei măsurări existente este permisă;
+- un fișier cu mai mult de 5 măsurări este respins la deschidere („circuitul are mai mult de 5 măsurări.”).
+
+**Ce nu s-a schimbat:** ancilele nu apar în zona de circuit (linia clasică rămâne reprezentarea măsurării), iar rezultatul nu este eșantionat: simularea dă distribuția exactă.
+
+**Documentație:** `diagram.uml` (`MeasureGate`, `Simulator`, `SimulationResult`, `QuantumCircuit`), `docs/secventa_run.puml` (ancilele și suma peste ele), `docs/glosar.md` (termenul „ancilă” și limita măsurărilor).
+
+**Verificare:**
+- `test_logic.py` 10/10. Test nou, „Măsurarea cu ancile”: valorile ancilelor din vectorul final (H, M; H, M, H; două măsurări la rând; perechea Bell măsurată, cu ordinea ancilelor), limita în circuit, în model (inclusiv mutarea) și la deschiderea unui fișier;
+  din „Simulator” s-au scos verificările `state() is None` / `is not None`, care nu mai au sens;
+- 300 de circuite aleatoare (1–5 qubiți, toate porțile, până la 5 măsurări): probabilitățile sunt identice cu cele ale simulatorului vechi, de la `c444421`;
+- fereastra reală, fără să fie afișată: a 6-a măsurare este respinsă cu mesajul din bara de stare și celula roșie; Run dă 50/50 pentru H urmat de M.
+
+**Fișiere atinse:** `simulation/simulator.py`, `simulation/simulation_result.py`, `circuit/gate.py`, `circuit/quantum_circuit.py`, `circuit/circuit_model.py`, `test_logic.py`, `diagram.uml`, `docs/secventa_run.puml`, `docs/glosar.md`, `history.md`.
+Cosette trebuie anunțată de termenul nou din glosar.
+
+### Etapa 17 — Eticheta ancilei în zona de circuit (10 decembrie 2026, necomis)
+
+Lucru făcut cu Claude Code: varianta cea mai mică de afișare a ancilelor din Etapa 16 (fără fire separate și fără biții măsurați în rezultate).
+
+**Zona de circuit** (`ui/circuit_view.py`, secțiunea lui Matei din `ui/style.py`):
+- sub fiecare măsurare plasată apare ancila ei: „a0”, „a1”…, cu fontul etichetelor qubiților (deci cel puțin 10 pt) și culoarea textului;
+- ancilele sunt numerotate în aceeași ordine ca în simulator (după pas, apoi după qubit), în `setCircuit()` (`self._ancillas`, poarta → indice); după o mutare sau o ștergere, numerotarea se reface singură;
+- tooltip-ul măsurării are un rând nou: „Rezultatul se copiază în ancila aN.”;
+- poarta „fantomă” (previzualizarea plasării sau a mutării) nu are etichetă, pentru că ancila ei nu este încă hotărâtă;
+- constantă nouă: `CIRCUIT_ANCILLA_GAP` (distanța dintre poartă și etichetă).
+
+**Verificare:** `test_logic.py` 10/10; fereastra reală, fără să fie afișată, cu 4 măsurări în ordine amestecată: numerotarea, tooltip-ul și renumerotarea după o mutare;
+capturi la textul Normal și Foarte mare; pe ultimul qubit, eticheta încape în înălțimea zonei de circuit la ambele mărimi.
+
+**Fișiere atinse:** `ui/circuit_view.py`, `ui/style.py`, `docs/glosar.md`, `history.md`.
+Matei trebuie anunțat de eticheta nouă din zona de circuit.
 
 ---
 
@@ -538,8 +588,8 @@ Toate pull-urile au fost fast-forward. La 03.12.2026, `main` local și `origin/m
 | `main.py` | pornește aplicația (maximizată), leagă modelul de interfață (`connectModel`) și logarea (`connectUsageLog`) |
 | `circuit/circuit_model.py` | modelul MVC: semnale, comenzi, validare, undo/redo (cu `undone` / `redone`), Run, salvarea și încărcarea (formatul fișierului) |
 | `circuit/usage_log.py` | logarea utilizării pentru evaluare: timpul de construire, erorile, anulările; un fișier pe sesiune |
-| `circuit/quantum_circuit.py`, `circuit/qubit.py`, `circuit/gate.py` | structura circuitului, porțile și `GATE_TYPES` (inclusiv Toffoli), limitele de qubiți și de pași; getteri în stil Qt |
-| `simulation/` | `Matrix`, `Simulator` (vectori de stare, porți pe oricâți qubiți, măsurare prin proiectori), `SimulationResult` |
+| `circuit/quantum_circuit.py`, `circuit/qubit.py`, `circuit/gate.py` | structura circuitului, porțile și `GATE_TYPES` (inclusiv Toffoli), limitele de qubiți, de pași și de măsurări; getteri în stil Qt |
+| `simulation/` | `Matrix`, `Simulator` (vectori de stare, porți pe oricâți qubiți aplicate direct pe vector, măsurare cu câte un qubit ancilă), `SimulationResult` |
 | `ui/main_window.py` | fereastra principală: meniuri, toolbar, dialoguri, bara de stare |
 | `ui/new_circuit_dialog.py` | dialogul „Circuit nou” (`QFormLayout`) și `QubitSpinBox`, folosit și în toolbar |
 | `ui/gate_palette.py` | paleta de porți, `GATE_MIME_TYPE`, `PALETTE_GATES` |

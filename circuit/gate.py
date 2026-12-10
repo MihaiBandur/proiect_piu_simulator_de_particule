@@ -92,15 +92,16 @@ class ToffoliGate(Gate):
 
 
 class MeasureGate(Gate):
+    """Masurarea unui qubit, facuta cu un qubit ancila (principiul masurarii amanate).
+
+    In circuit poarta ocupa un singur qubit; simulatorul ii da o ancila noua, pornita din |0>,
+    si aplica matricea de mai jos pe |qubit, ancila>: un CNOT care copiaza rezultatul in ancila.
+    """
     NAME, SYMBOL = "Măsurare", "M"
 
     def _createMatrix(self):
-        # masurarea nu este o operatie unitara; simulatorul foloseste proiectorii
-        return None
-
-    def projectors(self) -> List[Matrix]:
-        """Proiectorii pe |0> si |1> ai qubitului masurat."""
-        return [Matrix([[1, 0], [0, 0]]), Matrix([[0, 0], [0, 1]])]
+        # ordinea bazei: |qubit masurat, ancila>
+        return Matrix([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 1, 0]])
 
 
 GATE_TYPES = {

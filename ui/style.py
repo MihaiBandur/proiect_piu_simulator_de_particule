@@ -118,6 +118,7 @@ CIRCUIT_METER_BASELINE_FACTOR = 0.14   # cat de jos fata de centrul portii sta b
 CIRCUIT_METER_NEEDLE_FACTOR = 0.40     # lungimea acului
 CIRCUIT_METER_NEEDLE_ANGLE = 50        # grade - unghiul acului fata de baza arcului
 CIRCUIT_METER_LINE_FACTOR = 0.065      # grosimea liniilor simbolului (creste odata cu textul)
+CIRCUIT_ANCILLA_GAP = 1                # px - distanta dintre poarta de masurare si eticheta ancilei (a0, a1, ...)
 
 # culorile specifice circuitului; restul (porti, invalid, highlight) vin din paletele de mai sus
 CIRCUIT_COLORS_NORMAL = {

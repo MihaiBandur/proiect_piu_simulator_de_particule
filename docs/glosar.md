@@ -11,7 +11,8 @@ Dacă ai nevoie de un termen nou, adaugă-l aici înainte să-l folosești în c
 | poartă controlată | CNOT (un qubit de control) și Toffoli (doi qubiți de control), fiecare cu un qubit țintă | poartă dublă, poartă triplă |
 | qubit de control | qubitul care decide dacă se aplică operația | sursă |
 | qubit țintă | qubitul asupra căruia se aplică operația | destinație |
-| măsurare | operația care citește un qubit și dă 0 sau 1 | citire, measure |
+| măsurare | operația care citește un qubit și dă 0 sau 1; un circuit are cel mult 5 măsurări | citire, measure |
+| ancilă | qubitul auxiliar în care simularea copiază rezultatul unei măsurări (câte una pentru fiecare măsurare); în circuit apare doar eticheta ei (a0, a1, …) sub măsurare, iar în rezultate nu apare | qubit auxiliar, ancilla |
 | linie clasică | firul dublu desenat după o măsurare, până la următoarea poartă de pe același qubit: qubitul are atunci o valoare sigură, 0 sau 1 | fir dublu, bit clasic |
 | pas | o coloană a circuitului; porțile de pe același pas se aplică în același timp | coloană, moment |
 | circuit nou | circuitul gol creat din File > Nou, cu numărul de qubiți și stările inițiale alese în dialog | proiect nou, document nou |

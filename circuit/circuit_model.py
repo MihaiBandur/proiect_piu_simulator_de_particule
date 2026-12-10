@@ -34,6 +34,9 @@ Formatul fisierului (JSON, UTF-8):
   {"format": "simulator-circuite-cuantice", "version": 1, "qubits": 3, "initialStates": [0, 0, 0],
    "gates": [{"symbol": "H", "qubits": [0], "column": 0}, {"symbol": "CX", "qubits": [0, 1], "column": 1}]}
 La deschidere, fisierul este verificat complet inainte sa inlocuiasca circuitul curent.
+
+Masurarea: circuitul poate avea cel mult MAX_MEASUREMENTS porti M, pentru ca fiecare primeste in
+simulare un qubit ancila (vezi simulation/simulator.py).
 """
 import json
 import os
@@ -42,8 +45,10 @@ from PySide6.QtCore import QIODevice, QObject, QSaveFile, Signal, Slot
 from PySide6.QtGui import QUndoCommand, QUndoStack
 
 from simulation.simulator import Simulator
-from .gate import GATE_TYPES
-from .quantum_circuit import DEFAULT_QUBITS, MAX_COLUMNS, MAX_QUBITS, MIN_QUBITS, QuantumCircuit
+from .gate import GATE_TYPES, MeasureGate
+from .quantum_circuit import (
+    DEFAULT_QUBITS, MAX_COLUMNS, MAX_MEASUREMENTS, MAX_QUBITS, MIN_QUBITS, QuantumCircuit,
+)
 
 FILE_FORMAT = "simulator-circuite-cuantice"
 FILE_VERSION = 1
@@ -115,6 +120,8 @@ def circuitFromDict(data):
                 f"poarta {index} ({gate.name()}) nu încape în circuit: qubiți greșiți sau pas în afara "
                 f"intervalului 1-{MAX_COLUMNS}."
             )
+        if isinstance(gate, MeasureGate) and circuit.measurementCount() >= MAX_MEASUREMENTS:
+            raise CircuitFileError(f"circuitul are mai mult de {MAX_MEASUREMENTS} măsurări.")
         if not circuit.addGate(gate):
             raise CircuitFileError(f"poarta {index} ({gate.name()}) se suprapune cu altă poartă la pasul {column + 1}.")
     return qubitCount, circuit.gates(), states
@@ -414,6 +421,9 @@ class CircuitModel(QObject):
             other = self._circuit.gateAt(qubit, column)
             if other is not None and other is not ignore:
                 return "Celula este ocupată de altă poartă."
+        if isinstance(gate, MeasureGate) and not isinstance(ignore, MeasureGate):
+            if self._circuit.measurementCount() >= MAX_MEASUREMENTS:
+                return f"Circuitul poate avea cel mult {MAX_MEASUREMENTS} măsurări."
         return ""
 
     # ------------------------------------------------------------- modificari (doar din comenzi)

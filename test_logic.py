@@ -110,19 +110,91 @@ def test_simulator():
     c.addGate(MeasureGate([0], 1))
     c.addGate(HGate([0], 2))
     assert probabilities(c) == {"0": 0.5, "1": 0.5}
-    assert Simulator().simulate(c).state() is None
 
-    # masurare cu rezultat sigur: qubitii raman intr-o singura stare
+    # masurare cu rezultat sigur
     c = QuantumCircuit(1)
     c.addGate(MeasureGate([0], 0))
     assert probabilities(c) == {"0": 1.0}
-    assert Simulator().simulate(c).state() is not None
 
     # CNOT cu tinta deasupra controlului (cum il plaseaza zona de circuit pe ultimul qubit)
     c = QuantumCircuit(2)
     c.qubit(1).setState(1)
     c.addGate(CNOTGate([1, 0], 0))
     assert probabilities(c) == {"11": 1.0}
+
+
+def test_measurement():
+    from circuit.circuit_model import CircuitFileError, CircuitModel, circuitFromDict
+    from circuit.gate import CNOTGate, HGate, MeasureGate, XGate
+    from circuit.quantum_circuit import MAX_MEASUREMENTS, QuantumCircuit
+    from simulation.simulator import Simulator
+
+    def amplitudes(circuit):
+        """{biti (qubiti, apoi ancile): probabilitate}, doar cele nenule."""
+        result = Simulator().simulate(circuit)
+        width = circuit.qubitCount() + result.ancillaCount()
+        return {format(i, f"0{width}b"): round(abs(a) ** 2, 6)
+                for i, a in enumerate(result.state().toList()) if abs(a) > 1e-9}
+
+    # fiecare masurare are ancila ei, dupa qubiti; ancila copiaza rezultatul qubitului masurat
+    c = QuantumCircuit(1)
+    c.addGate(HGate([0], 0))
+    c.addGate(MeasureGate([0], 1))
+    result = Simulator().simulate(c)
+    assert result.ancillaCount() == 1 and result.state().rowCount() == 4
+    assert amplitudes(c) == {"00": 0.5, "11": 0.5}
+
+    # dupa masurare, H nu mai readuce qubitul in |0>: ancila retine rezultatul primei masurari
+    c.addGate(HGate([0], 2))
+    assert amplitudes(c) == {"00": 0.25, "10": 0.25, "01": 0.25, "11": 0.25}
+    assert probabilities(c) == {"0": 0.5, "1": 0.5}
+
+    # doua masurari la rand pe acelasi qubit dau acelasi rezultat (doua ancile)
+    c = QuantumCircuit(1)
+    c.addGate(HGate([0], 0))
+    c.addGate(MeasureGate([0], 1))
+    c.addGate(MeasureGate([0], 2))
+    assert amplitudes(c) == {"000": 0.5, "111": 0.5}
+
+    # perechea Bell masurata: ancilele sunt corelate; ordinea lor este a masurarilor (pas, apoi qubit)
+    c = QuantumCircuit(2)
+    c.addGate(HGate([0], 0))
+    c.addGate(CNOTGate([0, 1], 1))
+    c.addGate(MeasureGate([1], 2))
+    c.addGate(XGate([0], 3))
+    c.addGate(MeasureGate([0], 4))
+    assert probabilities(c) == {"10": 0.5, "01": 0.5}
+    assert amplitudes(c) == {"1001": 0.5, "0110": 0.5}  # a0 = q1 la pasul 2, a1 = q0 dupa X
+
+    # limita masurarilor: in circuit, in model si la deschiderea unui fisier
+    c = QuantumCircuit(5)
+    for q in range(5):
+        assert c.addGate(MeasureGate([q], 0))
+    assert c.measurementCount() == MAX_MEASUREMENTS
+    assert not c.addGate(MeasureGate([0], 1))
+    assert probabilities(c) == {"00000": 1.0}
+
+    model = CircuitModel()
+    errors = []
+    model.validationError.connect(lambda gate, message: errors.append(message))
+    model.newCircuit(5, [0] * 5)
+    for q in range(5):
+        model.addGate("M", [q], 0)
+    model.addGate("M", [0], 1)
+    assert errors == [f"Circuitul poate avea cel mult {MAX_MEASUREMENTS} măsurări."]
+    model.moveGate(0, 2, 3, 2)          # mutarea unei masurari nu adauga una noua
+    assert len(errors) == 1 and len(model.gates()) == 5
+
+    data = {"format": "simulator-circuite-cuantice", "version": 1, "qubits": 1, "initialStates": [0],
+            "gates": [{"symbol": "M", "qubits": [0], "column": col} for col in range(MAX_MEASUREMENTS + 1)]}
+    try:
+        circuitFromDict(data)
+    except CircuitFileError as error:
+        assert "măsurări" in str(error)
+    else:
+        raise AssertionError("fisierul cu prea multe masurari trebuia respins")
+    data["gates"].pop()
+    assert len(circuitFromDict(data)[1]) == MAX_MEASUREMENTS
 
 
 def test_toffoli():
@@ -417,6 +489,7 @@ def main():
         ("Circuit", test_circuit),
         ("Simulator", test_simulator),
         ("Poarta Toffoli", test_toffoli),
+        ("Măsurarea cu ancile", test_measurement),
         ("Model (semnale, validare, undo/redo)", test_model),
         ("Fisiere (salvare, incarcare, fisiere corupte)", test_files),
         ("Logare (timp de construire, erori, anulări)", test_usage_log),

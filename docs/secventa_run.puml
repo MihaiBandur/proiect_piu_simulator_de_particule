@@ -18,16 +18,17 @@ Utilizator -> Window : Run (butonul din toolbar sau F5)
 Window -> Model : runRequested() -> run()
 Model -> Sim : simulate(circuit)
 Sim -> Circuit : qubitCount(), qubit(i).state()
-Sim -> Sim : starea initiala = produsul tensorial al qubitilor
 Sim -> Circuit : gates()
+Sim -> Sim : starea initiala = produsul tensorial al qubitilor,\napoi cate o ancila in |0> pentru fiecare poarta M
 
 loop pentru fiecare poarta, in ordinea pasilor
     alt MeasureGate
-        Sim -> Sim : measure(stare, poarta) - proiectorii |0> si |1>, starea se imparte in ramuri
+        Sim -> Sim : measure(stare, poarta, ancila) - CNOT de la qubitul masurat la ancila lui
     else poarta unitara (H, X, Y, Z, CX, CCX)
-        Sim -> Sim : applyGate(stare, poarta) - matricea extinsa la 2^n x 2^n
+        Sim -> Sim : applyGate(stare, poarta) - matricea portii aplicata direct pe vectorul de stare
     end
 end
+Sim -> Sim : probabilitatile qubitilor = suma peste valorile ancilelor
 
 create participant ":SimulationResult" as Result
 Sim -> Result : SimulationResult(stare, probabilitati)
