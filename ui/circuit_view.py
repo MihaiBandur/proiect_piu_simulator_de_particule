@@ -50,8 +50,6 @@ qubit, starea lui initiala.
 Poarta respinsa: la orice plasare sau mutare refuzata (de vedere sau de model, prin
 validationError), celulele portii sunt colorate in rosu si conturate cateva clipe.
 """
-from dataclasses import dataclass
-
 from PySide6.QtCore import QEvent, QRectF, QPointF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
 from PySide6.QtWidgets import QAbstractScrollArea, QApplication, QFrame, QToolTip
@@ -79,18 +77,6 @@ ARROW_KEYS = {
 }
 
 
-@dataclass(frozen=True)
-class PlacedGate:
-    """O poarta plasata, asa cum o afiseaza vederea.
-
-    Pentru CX: qubits = (control, tinta); pentru CCX: (control1, control2, tinta). Tinta e mereu ultima.
-    """
-
-    symbol: str
-    column: int
-    qubits: tuple
-
-
 class CircuitView(QAbstractScrollArea):
     gatePlaceRequested = Signal(str, list, int)
     gateRemoveRequested = Signal(int, int)
@@ -104,8 +90,8 @@ class CircuitView(QAbstractScrollArea):
         super().__init__(parent)
         self._qubitCount = 0
         self._initialStates = []
-        self._gates = []
-        self._cells = {}            # (coloana, qubit) -> PlacedGate
+        self._gates = []            # portile modelului (Gate); la CX / CCX tinta e ultimul qubit
+        self._cells = {}            # (coloana, qubit) -> Gate, pentru fiecare qubit atins de poarta
         self._tool = ""             # poarta aleasa din paleta
         self._dragSymbol = ""       # poarta aflata in curs de tragere
         self._hover = None          # (rand, coloana) sub mouse

@@ -131,3 +131,4 @@ Makefile*
 
 
 quantum_simulator.py
+.claude/*

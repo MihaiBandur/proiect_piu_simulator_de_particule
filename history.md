@@ -479,11 +479,27 @@ Lucru făcut de Mihai împreună cu Claude Code, peste commit-ul `51d72cc`: loga
   Capturile arată porțile, umbra mutării, linia clasică și histograma ca înainte, iar logul a numărat cele 3 erori din ambele surse.
 
 **Observat, nereparat:**
-- `ui/circuit_view.py` (Matei) are clasa `PlacedGate` (dataclass), nefolosită, iar comentariul de la `self._cells` spune că dicționarul conține `PlacedGate`; de fapt conține porțile modelului (`Gate`).
+- `ui/circuit_view.py` (Matei) are clasa `PlacedGate` (dataclass), nefolosită, iar comentariul de la `self._cells` spune că dicționarul conține `PlacedGate`; de fapt conține porțile modelului (`Gate`). Reparat în Etapa 15.
 - Glosarul dă scurtătura Ctrl+Y pentru Refă, dar acțiunea folosește `QKeySequence.StandardKey.Redo`, care depinde de sistem (pe macOS este Cmd+Shift+Z).
 
 **Fișiere atinse:** noi `circuit/usage_log.py`, `docs/chestionar.md`, `docs/secventa_plasare.puml`, `docs/secventa_run.puml`, `docs/secventa_salvare.puml`; modificate `circuit/qubit.py`, `circuit/gate.py`, `circuit/quantum_circuit.py`, `circuit/circuit_model.py`, `simulation/matrix.py`, `simulation/simulation_result.py`, `simulation/simulator.py`, `main.py`, `test_logic.py`, `ui/circuit_view.py`, `diagram.uml`, `history.md`.
 Matei trebuie anunțat că porțile se citesc acum prin getteri (`gate.symbol()`, `gate.qubits()`, `gate.column()`) și că `ui/circuit_view.py` a fost actualizat. Cosette trebuie anunțată de `docs/chestionar.md`, apropiat de partea ei (evaluarea interfeței).
+
+### Etapa 15 — Curățenia din zona de circuit (10 decembrie 2026, necomis)
+
+Lucru făcut cu Claude Code, peste commit-ul `c444421`. Un task al lui Matei din „Ce a rămas de făcut”.
+
+**Matei — `PlacedGate`** (`ui/circuit_view.py`):
+- ștearsă clasa nefolosită `PlacedGate` (dataclass), împreună cu importul `from dataclasses import dataclass`, care nu mai era folosit;
+- comentariul de la `self._cells` spune acum ce conține de fapt: `(coloana, qubit) -> Gate`, câte o intrare pentru fiecare qubit atins de poartă;
+  la `self._gates` s-a adăugat că sunt porțile modelului (`Gate`) și că la CX / CCX ținta e ultimul qubit (informația din docstring-ul clasei șterse).
+- comportamentul nu s-a schimbat.
+
+**Verificare:** `test_logic.py` 9/9; separat, fără fereastră vizibilă: fereastra reală legată cu `connectModel`, porțile H, CX și CCX plasate prin model,
+`self._cells` conține câte o intrare `Gate` pentru fiecare qubit atins, iar fereastra se desenează.
+
+**Fișiere atinse:** `ui/circuit_view.py`, `history.md`.
+Matei trebuie anunțat că `PlacedGate` a fost scoasă din fișierul lui.
 
 ---
 
@@ -554,7 +570,7 @@ Python-ul de sistem nu are PySide6, iar `numpy` nu este o dependență a proiect
   - ~~porțile în coordonate locale~~, ~~tooltip pe circuit~~, ~~evidențierea porții din `validationError`~~: făcute în Etapa 10;
   - de verificat în PDF dacă se cer și alte stiluri `QPen` decât `DashLine`, `RoundCap`, `RoundJoin` și linia dublă;
   - ~~de hotărât ce se face cu `ui/circuit_ui.py`~~: șters în `d13bc79`;
-  - de șters clasa nefolosită `PlacedGate` din `ui/circuit_view.py` și de corectat comentariul de la `self._cells` (vezi Etapa 14).
+  - ~~de șters clasa nefolosită `PlacedGate` din `ui/circuit_view.py` și de corectat comentariul de la `self._cells`~~: făcut în Etapa 15.
 - **Cosette:**
   - ~~diacritice în textele din interfață, ca în glosar~~: făcute în Etapa 13;
   - justificarea designului în raport;
