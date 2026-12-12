@@ -1,32 +1,3 @@
-# Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
-# si unde a ramas proiectul.
-"""
-Logarea utilizarii, pentru evaluarea interfetei (vezi docs/chestionar.md).
-
-UsageLog scrie cate un fisier text pentru fiecare sesiune, de ex. logs/sesiune_2026-12-03_14-02-11.log.
-Doar asculta: nu modifica circuitul si nu afiseaza nimic. Legaturile se fac in main.py (connectUsageLog).
-
-La fiecare Run se noteaza:
-  - timpul de construire a circuitului: de la prima actiune asupra circuitului (modificare sau plasare
-    respinsa) de dupa pornire sau de dupa Run-ul anterior, pana la Run. Include si incercarile
-    abandonate (de ex. Circuit nou), ca sa masoare tot timpul de lucru;
-  - numarul de erori (plasari si mutari respinse) si numarul de undo-uri (anulari) din acelasi interval.
-La iesirea din aplicatie (finish) se scriu totalurile sesiunii, inclusiv erorile de fisier si redo-urile (refacerile).
-Mesajele folosesc termenii din docs/glosar.md (simulare, anulare, refacere), ca sa poata fi citate in raport.
-
-Intrari (sloturi):
-  - circuitChanged()                 -> orice modificare a circuitului
-  - placementError(message)          -> plasare sau mutare respinsa (de zona de circuit sau de model)
-  - fileError(message)
-  - undone(text), redone(text)       -> text = numele pasului anulat / refacut
-  - runFinished(qubitCount, gateCount)
-  - note(text)                       -> eveniment fara masuratori (circuit nou, fisier deschis / salvat)
-  - finish()                         -> totalurile sesiunii; inchide fisierul
-
-Formatul unui rand: "data ora  mesaj"; masuratorile sunt separate prin "; ", ca sa poata fi
-copiate usor intr-un tabel, de ex.
-  2026-12-03 14:02:31  Simularea 1: timp de construire 16,2 s; qubiți: 3; porți: 2; erori: 1; anulări: 1
-"""
 import logging
 import os
 import sys
@@ -38,12 +9,10 @@ LOGGER_NAME = "utilizare"
 
 
 def formatSeconds(milliseconds):
-    """Secunde cu o zecimala si virgula, ca in romana: 16,2 s."""
     return f"{milliseconds / 1000:.1f} s".replace(".", ",")
 
 
 def formatDuration(milliseconds):
-    """Durata unei sesiuni: secunde sub un minut, altfel minute si secunde."""
     if milliseconds < 60_000:
         return formatSeconds(milliseconds)
     minutes, seconds = divmod(round(milliseconds / 1000), 60)
@@ -55,9 +24,9 @@ class UsageLog(QObject):
         super().__init__(parent)
         self._session = QElapsedTimer()
         self._session.start()
-        self._build = QElapsedTimer()  # invalid pana la prima actiune asupra circuitului
+        self._build = QElapsedTimer()
         self._runs = 0
-        self._errors = 0  # in constructia curenta
+        self._errors = 0
         self._undos = 0
         self._totals = {"errors": 0, "fileErrors": 0, "undos": 0, "redos": 0}
 
@@ -71,7 +40,7 @@ class UsageLog(QObject):
             path = os.path.join(folder, datetime.now().strftime("sesiune_%Y-%m-%d_%H-%M-%S.log"))
             self._handler = logging.FileHandler(path, encoding="utf-8")
         except OSError as error:
-            # logarea serveste doar evaluarii: fara ea, aplicatia merge mai departe
+            # merge si fara log
             print(f"Logarea utilizarii este dezactivată: {error}", file=sys.stderr)
         else:
             self._path = path
@@ -80,10 +49,8 @@ class UsageLog(QObject):
         self._write("Sesiune pornită")
 
     def path(self):
-        """Fisierul sesiunii (ramane valabil si dupa finish), sau "" daca nu a putut fi creat."""
         return self._path
 
-    # ------------------------------------------------------------- sloturi
     @Slot()
     def circuitChanged(self):
         self._startBuild()
@@ -129,7 +96,7 @@ class UsageLog(QObject):
 
     @Slot()
     def finish(self):
-        if self._handler is None:  # sesiune deja incheiata, sau fara fisier
+        if self._handler is None:
             return
         totals = self._totals
         self._write(
@@ -141,11 +108,10 @@ class UsageLog(QObject):
         self._handler.close()
         self._handler = None
 
-    # ------------------------------------------------------------- intern
     def _startBuild(self):
         if not self._build.isValid():
             self._build.start()
 
     def _write(self, message):
-        # mesajele de fisier pot avea doua randuri; in log, fiecare eveniment sta pe un singur rand
+        # un rand per eveniment
         self._logger.info(" ".join(message.split("\n")))

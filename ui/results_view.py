@@ -1,20 +1,3 @@
-# Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
-# si unde a ramas proiectul.
-"""
-Panoul de rezultate (Statistics).
-
-- HistogramView: histograma probabilitatilor, widget propriu desenat in paintEvent().
-- ResultsView: comutatorul (tab-urile Types) si QStackedWidget-ul cu histograma si tabelul.
-
-Intrari (sloturi):
-  - setResults(probabilities)  -> {stare: probabilitate}, starea ca sir de biti cu q0 primul
-                                  (formatul semnalului CircuitModel.resultsReady)
-  - clearResults()             -> rezultatele nu mai corespund circuitului
-  - refreshAppearance()        -> la schimbarea paletei / marimii textului
-
-Starile se afiseaza in hexa; q0 este bitul cel mai putin semnificativ (ex. 3 qubiti: "011" -> 3).
-Vederea nu se comuta singura: utilizatorul alege histograma sau tabelul.
-"""
 import math
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt
@@ -36,20 +19,16 @@ from PySide6.QtWidgets import (
 from ui import style
 
 EMPTY_TEXT = "Apasă Run pentru a simula circuitul și a vedea rezultatele."
-EQUAL_TOLERANCE = 1e-9  # probabilitati egale pana la erorile de rotunjire
+EQUAL_TOLERANCE = 1e-9  # toleranta la rotunjire
 
 
 def stateLabel(bits):
-    """Starea in hexa, cu atatea cifre cate cer qubitii (q0 este bitul cel mai putin semnificativ)."""
     digits = (len(bits) + 3) // 4
     return f"{int(bits, 2):0{digits}X}"
 
 
 def rankResults(probabilities):
-    """[(biti, eticheta hexa, probabilitate, este maxima)], in ordinea starilor.
-
-    Cand toate starile au aceeasi probabilitate, niciuna nu este evidentiata.
-    """
+    # q0 este ultimul bit
     states = sorted((bits[::-1], p) for bits, p in probabilities.items())
     if not states:
         return []
@@ -59,23 +38,20 @@ def rankResults(probabilities):
 
 
 class HistogramView(QWidget):
-    """Histograma probabilitatilor. Geometria se calculeaza in _relayout(); paintEvent() doar deseneaza."""
-
     def __init__(self, parent=None):
         super().__init__(parent)
         self._results = []
-        self._bars = []              # (dreptunghi, este maxima)
-        self._valueLabels = []       # (dreptunghi, text) - procentul deasupra barei, cand incape
-        self._stateLabels = []       # (dreptunghi sau ancora, text) - starea sub bara
-        self._ticks = []             # (y, dreptunghiul etichetei, text) - axa verticala
-        self._rotated = False        # etichetele starilor nu incap orizontal si sunt rotite
+        self._bars = []
+        self._valueLabels = []
+        self._stateLabels = []
+        self._ticks = []
+        self._rotated = False
         self._rotatedRect = QRectF()
         self._plotRect = QRectF()
 
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setAccessibleName("Histograma rezultatelor")
 
-    # ------------------------------------------------------------- API public
     def setResults(self, probabilities):
         self._results = rankResults(probabilities)
         self._resultsChanged()
@@ -89,11 +65,10 @@ class HistogramView(QWidget):
 
     def _resultsChanged(self):
         self._relayout()
-        self.updateGeometry()  # sizeHint() depinde de numarul de bare si de font
+        self.updateGeometry()
 
-    # ------------------------------------------------------------- font si dimensiuni
+    # font si dimensiuni
     def _labelFont(self):
-        """Fontul etichetelor si al axelor: urmeaza marimea textului aleasa, niciodata sub 10 pt."""
         font = QFont(self.font())
         font.setPointSize(style.fontPointSize())
         return font
@@ -102,15 +77,12 @@ class HistogramView(QWidget):
         return max((metrics.horizontalAdvance(label) for _, label, _, _ in self._results), default=0.0)
 
     def sizeHint(self):
-        # etichetele starilor stau orizontal, iar procentele incap deasupra fiecarei bare
         return self._hint(rotated=False, plotHeight=2 * style.HISTOGRAM_MIN_PLOT_HEIGHT)
 
     def minimumSizeHint(self):
-        # etichetele rotite: fiecare stare are nevoie doar de inaltimea unui rand de text
         return self._hint(rotated=True, plotHeight=style.HISTOGRAM_MIN_PLOT_HEIGHT)
 
     def _hint(self, rotated, plotHeight):
-        """Dimensiunea data de numarul de bare si de fontul etichetelor."""
         metrics = QFontMetricsF(self._labelFont())
         left = metrics.horizontalAdvance("100%") + style.SPACING_S
         top = metrics.height() + style.SPACING_XS
@@ -123,7 +95,7 @@ class HistogramView(QWidget):
             labelArea = metrics.height() + style.SPACING_S
         width = left + len(self._results) * slot + style.SPACING_S
         if not self._results and not rotated:
-            width = metrics.horizontalAdvance(EMPTY_TEXT) + 2 * style.SPACING_M  # mesajul pe un rand
+            width = metrics.horizontalAdvance(EMPTY_TEXT) + 2 * style.SPACING_M
         return QSize(math.ceil(width), math.ceil(top + plotHeight + labelArea))
 
     def resizeEvent(self, event):
@@ -135,9 +107,8 @@ class HistogramView(QWidget):
             self._resultsChanged()
         super().changeEvent(event)
 
-    # ------------------------------------------------------------- geometrie
+    # geometrie
     def _relayout(self):
-        """Pozitiile barelor si ale etichetelor pentru dimensiunea curenta, calculate in virgula mobila."""
         metrics = QFontMetricsF(self._labelFont())
         textHeight = metrics.height()
         left = metrics.horizontalAdvance("100%") + style.SPACING_S
@@ -151,7 +122,7 @@ class HistogramView(QWidget):
         bottom = top + plotHeight
         self._plotRect = QRectF(left, top, plotWidth, plotHeight)
 
-        # la text mare si inaltime mica raman mai putine valori pe axa (0%, 50%, 100%), ca sa nu se suprapuna
+        # evita suprapunerea valorilor
         tickStep = 1
         while tickStep < style.HISTOGRAM_TICK_COUNT and tickStep * plotHeight / style.HISTOGRAM_TICK_COUNT < textHeight:
             tickStep *= 2
@@ -162,7 +133,6 @@ class HistogramView(QWidget):
             labelRect = QRectF(0, y - textHeight / 2, left - style.SPACING_XS, textHeight)
             self._ticks.append((y, labelRect, f"{fraction:.0%}"))
 
-        # eticheta rotita, in coordonatele locale ale ancorei: se termina chiar sub axa
         self._rotatedRect = QRectF(-labelWidth, -textHeight / 2, labelWidth, textHeight)
         barWidth = min(slot * style.HISTOGRAM_BAR_FILL, style.HISTOGRAM_MAX_BAR_WIDTH)
         self._bars, self._valueLabels, self._stateLabels = [], [], []
@@ -179,11 +149,11 @@ class HistogramView(QWidget):
                 self._stateLabels.append((QRectF(x, bottom + style.SPACING_XS, slot, textHeight), label))
         self.update()
 
-    # ------------------------------------------------------------- desenare
+    # desenare
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.fillRect(self.rect(), self.palette().base())  # acelasi fundal ca zona de circuit
+        painter.fillRect(self.rect(), self.palette().base())
         painter.setFont(self._labelFont())
         textColor = self.palette().text().color()
 
@@ -194,14 +164,14 @@ class HistogramView(QWidget):
             painter.end()
             return
 
-        # liniile orizontale si valorile axei verticale
+        # axa verticala
         for y, labelRect, text in self._ticks:
             painter.setPen(style.histogramGridPen())
             painter.drawLine(QPointF(self._plotRect.left(), y), QPointF(self._plotRect.right(), y))
             painter.setPen(textColor)
             painter.drawText(labelRect, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, text)
 
-        # barele; rezultatul cel mai probabil are culoarea de evidentiere si contur
+        # barele
         for bar, best in self._bars:
             painter.setPen(style.histogramAxisPen() if best else Qt.PenStyle.NoPen)
             painter.setBrush(QColor(style.color("highlight") if best else style.resultsColor("bar")))
@@ -217,7 +187,6 @@ class HistogramView(QWidget):
         for anchor, text in self._stateLabels:
             if self._rotated:
                 painter.save()
-                # in cod: translate, apoi rotate; asupra punctelor se aplica intai rotatia, apoi translatia
                 painter.translate(anchor)
                 painter.rotate(-90)
                 painter.drawText(self._rotatedRect, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, text)
@@ -228,13 +197,10 @@ class HistogramView(QWidget):
 
 
 class ResultsView(QWidget):
-    """Panoul Statistics: tab-urile Types comuta intre histograma si tabel, pagini ale unui QStackedWidget."""
-
     def __init__(self, parent=None):
         super().__init__(parent)
         self._results = []
 
-        # comutatorul (tab-urile Types); ordinea tab-urilor este ordinea paginilor din stiva
         self.typesTabs = QTabBar(self)
         self.typesTabs.addTab("Histogramă")
         self.typesTabs.addTab("Tabel")
@@ -243,7 +209,7 @@ class ResultsView(QWidget):
         self.histogram = HistogramView()
         histogramScroll = QScrollArea()
         histogramScroll.setWidget(self.histogram)
-        # sub latimea minima a histogramei apare bara de derulare, in loc sa se suprapuna etichetele
+        # derulare la latime mica
         histogramScroll.setWidgetResizable(True)
         histogramScroll.setFrameShape(QFrame.Shape.NoFrame)
 
@@ -266,7 +232,6 @@ class ResultsView(QWidget):
 
         self._fillTable()
 
-    # ------------------------------------------------------------- API public
     def setResults(self, probabilities):
         self._results = rankResults(probabilities)
         self.histogram.setResults(probabilities)
@@ -280,9 +245,9 @@ class ResultsView(QWidget):
 
     def refreshAppearance(self):
         self.histogram.refreshAppearance()
-        self._fillTable()  # culoarea randurilor evidentiate vine din paleta activa
+        self._fillTable()
 
-    # ------------------------------------------------------------- tabel
+    # tabel
     def _fillTable(self):
         qubits = len(self._results[0][0]) if self._results else 0
         valuesTitle = f"Valori q{qubits - 1}…q0" if qubits > 1 else "Valoare q0"

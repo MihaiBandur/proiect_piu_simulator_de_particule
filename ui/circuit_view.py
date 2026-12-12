@@ -1,55 +1,3 @@
-# Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
-# si unde a ramas proiectul.
-"""
-Zona de circuit (Q Circuit).
-
-CircuitView DESENEAZA circuitul si traduce gesturile utilizatorului in cereri.
-Nu tine starea circuitului: modelul (Mihai) este sursa adevarului, iar dupa fiecare
-modificare apeleaza setCircuit() ca sa re-afiseze starea noua.
-
-Intrari (sloturi):
-  - setCircuit(qubitCount, gates, initialStates)  -> starea de afisat
-  - setSelectedGate(symbol)                       -> poarta aleasa in paleta ("" = nimic)
-  - refreshAppearance()                           -> la schimbarea paletei / marimii textului
-  - showRejectedGate(gate, message="")            -> legat de CircuitModel.validationError: poarta
-                                                     respinsa (Gate, cu symbol(), qubits(), column();
-                                                     None = nimic de aratat) e evidentiata in rosu
-                                                     pentru style.CIRCUIT_REJECTED_MS
-
-Iesiri (semnale):
-  - gatePlaceRequested(symbol, qubits, column)    -> qubits = [qubit], [control, tinta] (CNOT)
-                                                     sau [control1, control2, tinta] (Toffoli)
-  - gateRemoveRequested(column, qubit)
-  - gateMoveRequested(column, qubit, newColumn, newQubit) -> celula apucata ajunge in celula noua
-  - initialStateToggleRequested(qubit)
-  - selectedGateChanged(symbol)                   -> ca paleta sa poata marca poarta activa
-  - placementError(text)                          -> pentru MainWindow.showPlacementError()
-  - statusMessage(text)                           -> hover, pentru bara de stare
-
-Plasare (solutia hibrida): click pe o poarta din paleta, apoi click pe circuit,
-sau drag & drop (GATE_MIME_TYPE). Tastatura: sageti, Enter/Space, Delete, Esc.
-Mutare: o poarta plasata se trage pe alta celula; la eliberarea mouse-ului pleaca o singura
-cerere gateMoveRequested (un singur pas de undo). Esc anuleaza mutarea.
-
-Porti controlate: qubitul pe care se face click este primul control; ceilalti qubiti ai portii
-sunt vecinii lui (CNOT: tinta dedesubt; Toffoli: trei qubiti alaturati, tinta la capatul de jos).
-Pe ultimul qubit, tinta trece deasupra. Desen: puncte pe controale, ⊕ pe tinta, linie intre ele.
-
-Masurare: simbolul aparatului de masura (arc si ac). Dupa masurare, firul qubitului devine
-linie clasica (linie dubla) pana la urmatoarea poarta de pe acelasi qubit: intre ele, qubitul
-are o valoare sigura, 0 sau 1. Simulatorul permite porti dupa masurare, deci linia clasica nu
-merge neaparat pana la capatul circuitului.
-
-Desenare: fiecare poarta se deseneaza in coordonatele ei locale (save / translate / restore).
-Porti pe un qubit si masurare: originea in centrul portii. Porti controlate: originea pe coloana
-portii, la inaltimea firului q0, deci qubitul q are y local = q * inaltimea unui rand.
-
-Tooltip: peste o poarta plasata apar numele, descrierea, qubitii si pasul; peste eticheta unui
-qubit, starea lui initiala.
-
-Poarta respinsa: la orice plasare sau mutare refuzata (de vedere sau de model, prin
-validationError), celulele portii sunt colorate in rosu si conturate cateva clipe.
-"""
 from PySide6.QtCore import QEvent, QRectF, QPointF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
 from PySide6.QtWidgets import QAbstractScrollArea, QApplication, QFrame, QToolTip
@@ -90,18 +38,18 @@ class CircuitView(QAbstractScrollArea):
         super().__init__(parent)
         self._qubitCount = 0
         self._initialStates = []
-        self._gates = []            # portile modelului (Gate); la CX / CCX tinta e ultimul qubit
-        self._cells = {}            # (coloana, qubit) -> Gate, pentru fiecare qubit atins de poarta
-        self._tool = ""             # poarta aleasa din paleta
-        self._dragSymbol = ""       # poarta aflata in curs de tragere
-        self._hover = None          # (rand, coloana) sub mouse
-        self._cursorCell = (0, 0)   # cursorul de tastatura
-        self._selected = None       # poarta plasata, selectata
-        self._grab = None           # (poarta, rand, coloana, pozitia mouse-ului) apucata pentru mutare
-        self._moving = False        # mouse-ul s-a deplasat destul cat sa fie o mutare, nu un click
-        self._moveTarget = None     # (rand, coloana) unde ar ajunge celula apucata
+        self._gates = []
+        self._cells = {}  # (coloana, qubit) -> Gate
+        self._tool = ""
+        self._dragSymbol = ""
+        self._hover = None  # (rand, coloana)
+        self._cursorCell = (0, 0)
+        self._selected = None
+        self._grab = None  # poarta apucata
+        self._moving = False
+        self._moveTarget = None  # celula tinta
         self._lastHint = ""
-        self._rejected = None       # (randuri sortate, coloana) ale portii respinse, evidentiate in rosu
+        self._rejected = None
         self._rejectTimer = QTimer(self)
         self._rejectTimer.setSingleShot(True)
         self._rejectTimer.setInterval(style.CIRCUIT_REJECTED_MS)
@@ -116,14 +64,13 @@ class CircuitView(QAbstractScrollArea):
         self.viewport().installEventFilter(self)
         self.setCircuit(DEFAULT_QUBITS, [])
 
-    # ------------------------------------------------------------- API public
     def setCircuit(self, qubitCount, gates, initialStates=None):
         self._qubitCount = qubitCount
         states = list(initialStates or [])
         self._initialStates = (states + [0] * qubitCount)[:qubitCount]
         self._gates = list(gates)
         self._cells = {(g.column(), q): g for g in self._gates for q in g.qubits()}
-        # selectia ramane pe aceeasi poarta (si dupa o mutare), cat timp poarta exista
+        # pastreaza selectia
         if self._selected not in self._gates:
             self._selected = None
         self._endMove()
@@ -152,12 +99,11 @@ class CircuitView(QAbstractScrollArea):
         self._updateMetrics()
 
     def showRejectedGate(self, gate, _message=""):
-        """Slot pentru CircuitModel.validationError: evidentiaza poarta respinsa de model."""
         if gate is None:
             return
         self._markRejected(gate.qubits(), gate.column())
 
-    # ------------------------------------------------------------- poarta respinsa
+    # poarta respinsa
     def _markRejected(self, qubits, column):
         rows = sorted(q for q in qubits if 0 <= q < self._qubitCount)
         if not rows or column < 0:
@@ -173,7 +119,7 @@ class CircuitView(QAbstractScrollArea):
             self._rejected = None
             self.viewport().update()
 
-    # ------------------------------------------------------------- font si dimensiuni
+    # font si dimensiuni
     def _gateFont(self):
         font = QFont(self.font())
         font.setPointSize(style.fontPointSize(style.FONT_SIZE_GATE))
@@ -235,7 +181,7 @@ class CircuitView(QAbstractScrollArea):
         super().resizeEvent(event)
         self._updateScrollBars()
 
-    # ------------------------------------------------------------- geometrie
+    # geometrie
     def _offset(self):
         return self.horizontalScrollBar().value(), self.verticalScrollBar().value()
 
@@ -283,22 +229,15 @@ class CircuitView(QAbstractScrollArea):
         elif bottom > vbar.value() + self.viewport().height():
             vbar.setValue(bottom - self.viewport().height())
 
-    # ------------------------------------------------------------- reguli de plasare
+    # reguli de plasare
     def _activeSymbol(self):
         return self._dragSymbol or self._tool
 
     def _arity(self, symbol):
-        """Pe cati qubiti actioneaza poarta (1, 2 pentru CNOT, 3 pentru Toffoli)."""
         gateType = GATE_TYPES.get(symbol)
         return gateType.ARITY if gateType is not None else 1
 
     def _qubitsFor(self, symbol, row):
-        """Qubitii portii plasate din randul dat: (qubit) sau (controale..., tinta).
-
-        Poarta ocupa qubiti alaturati, incepand cu randul dat cand incape, altfel urcand.
-        Randul dat este primul control; tinta este capatul de jos al grupului, sau cel de sus
-        cand randul dat este chiar capatul de jos (ex. CNOT pe ultimul qubit: tinta deasupra).
-        """
         arity = self._arity(symbol)
         if arity == 1 or self._qubitCount < arity:
             return (row,)
@@ -309,7 +248,6 @@ class CircuitView(QAbstractScrollArea):
         return tuple(controls + [target])
 
     def _validate(self, symbol, row, col):
-        """Intoarce mesajul de eroare, sau "" daca poarta poate fi plasata."""
         name = GATE_INFO.get(symbol, (symbol, ROLE_SINGLE))[0]
         arity = self._arity(symbol)
         if self._qubitCount < arity:
@@ -338,18 +276,15 @@ class CircuitView(QAbstractScrollArea):
         self.viewport().update()
 
     def _removeAt(self, row, col):
-        # doar poarta din celula indicata; o selectie aflata in alta parte a circuitului ramane neatinsa
         gate = self._cells.get((col, row))
         if gate is not None:
             self.gateRemoveRequested.emit(gate.column(), gate.qubits()[0])
 
-    # ------------------------------------------------------------- mutare
+    # mutare
     def _movedQubits(self, gate, row, newRow):
-        """Qubitii portii dupa mutare: toata poarta se deplaseaza cu celula apucata."""
         return [q + newRow - row for q in gate.qubits()]
 
     def _validateMove(self, gate, row, col, newRow, newCol):
-        """Intoarce mesajul de eroare, sau "" daca poarta poate fi mutata."""
         name = GATE_INFO.get(gate.symbol(), (gate.symbol(), ROLE_SINGLE))[0]
         qubits = self._movedQubits(gate, row, newRow)
         if not all(0 <= q < self._qubitCount for q in qubits):
@@ -363,7 +298,7 @@ class CircuitView(QAbstractScrollArea):
     def _dragGrabbedGate(self, pos):
         gate, row, col, start = self._grab
         if not self._moving and (pos - start).manhattanLength() < QApplication.startDragDistance():
-            return  # inca e un click, nu o mutare
+            return  # inca e click
         self._moving = True
         self._hover = None
         self._moveTarget = self._cellAt(pos) if pos.x() >= self._labelW else None
@@ -377,7 +312,6 @@ class CircuitView(QAbstractScrollArea):
         self.viewport().update()
 
     def _finishMove(self):
-        """La eliberarea mouse-ului: o singura cerere de mutare, aliniata pe grila."""
         gate, row, col, _ = self._grab
         target = self._moveTarget if self._moving else None
         self._endMove()
@@ -398,7 +332,7 @@ class CircuitView(QAbstractScrollArea):
         self._moveTarget = None
         self.viewport().update()
 
-    # ------------------------------------------------------------- hover
+    # hover
     def _updateHover(self, pos):
         cell = None
         hint = ""
@@ -433,7 +367,7 @@ class CircuitView(QAbstractScrollArea):
             self._updateHover(None)
         return super().eventFilter(obj, event)
 
-    # ------------------------------------------------------------- tooltip
+    # tooltip
     def viewportEvent(self, event):
         if event.type() == QEvent.Type.ToolTip:
             self._showToolTip(event)
@@ -441,11 +375,10 @@ class CircuitView(QAbstractScrollArea):
         return super().viewportEvent(event)
 
     def _showToolTip(self, event):
-        """Tooltip pentru poarta sau eticheta de sub mouse; dispare cand mouse-ul paraseste zona."""
         pos = QPointF(event.pos())
         text, rect = "", None
         if self._moving:
-            pass  # in timpul mutarii, tooltip-ul ar acoperi umbra portii
+            pass  # fara tooltip la mutare
         elif pos.x() < self._labelW:
             row = self._rowAtY(pos.y())
             if row is not None:
@@ -482,7 +415,7 @@ class CircuitView(QAbstractScrollArea):
         lines.append(f"Pasul {gate.column() + 1}")
         return "<br>".join(lines)
 
-    # ------------------------------------------------------------- mouse
+    # mouse
     def mouseMoveEvent(self, event):
         if self._grab is not None and event.buttons() & Qt.MouseButton.LeftButton:
             self._dragGrabbedGate(event.position())
@@ -510,7 +443,7 @@ class CircuitView(QAbstractScrollArea):
         self._cursorCell = cell
         if event.button() == Qt.MouseButton.LeftButton:
             self._activate(row, col)
-            # fara poarta aleasa din paleta, o poarta plasata poate fi apucata si mutata
+            # incepe mutarea
             if not self._tool and self._selected is not None:
                 self._grab = (self._selected, row, col, pos)
         elif event.button() == Qt.MouseButton.RightButton:
@@ -523,14 +456,14 @@ class CircuitView(QAbstractScrollArea):
     def wheelEvent(self, event):
         vbar, hbar = self.verticalScrollBar(), self.horizontalScrollBar()
         delta = event.angleDelta()
-        # fara scroll vertical, rotita deruleaza pe orizontala; swipe-ul orizontal (trackpad) merge la clasa de baza
+        # rotita deruleaza orizontal
         if vbar.maximum() == 0 and hbar.maximum() > 0 and abs(delta.y()) > abs(delta.x()):
             hbar.setValue(hbar.value() - delta.y())
             event.accept()
         else:
             super().wheelEvent(event)
 
-    # ------------------------------------------------------------- drag & drop
+    # drag and drop
     def _symbolFromMime(self, mimeData):
         if not mimeData.hasFormat(GATE_MIME_TYPE):
             return ""
@@ -567,7 +500,7 @@ class CircuitView(QAbstractScrollArea):
             event.ignore()
         self._updateHover(None)
 
-    # ------------------------------------------------------------- tastatura
+    # tastatura
     def keyPressEvent(self, event):
         key = event.key()
         row, col = self._cursorCell
@@ -605,7 +538,7 @@ class CircuitView(QAbstractScrollArea):
         super().focusOutEvent(event)
         self.viewport().update()
 
-    # ------------------------------------------------------------- desenare
+    # desenare
     def paintEvent(self, event):
         painter = QPainter(self.viewport())
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -637,11 +570,9 @@ class CircuitView(QAbstractScrollArea):
             painter.drawLine(QPointF(x, top), QPointF(x, bottom))
 
     def _paintWires(self, painter, right):
-        """Firul fiecarui qubit; dupa o masurare, linie clasica pana la urmatoarea poarta a qubitului."""
         for row in range(self._qubitCount):
             y = self._center(row, 0).y()
             start, classical = self._x0, False
-            # trecerea dintre segmente se face in centrul portii, deci e acoperita de desenul ei
             for col in sorted(c for (c, q) in self._cells if q == row):
                 x = self._center(row, col).x()
                 self._drawWireSegment(painter, y, start, x, classical)
@@ -697,7 +628,6 @@ class CircuitView(QAbstractScrollArea):
         painter.drawRoundedRect(rect.adjusted(-pad, -pad, pad, pad), style.CORNER_RADIUS, style.CORNER_RADIUS)
 
     def _paintRejected(self, painter):
-        """Poarta respinsa: celulele ei colorate in rosu, cu contur."""
         if self._rejected is None:
             return
         rows, column = self._rejected
@@ -725,7 +655,6 @@ class CircuitView(QAbstractScrollArea):
         painter.setOpacity(1.0)
 
     def _paintMovePreview(self, painter):
-        """Umbra portii pe celula tinta a mutarii, sau celula in rosu daca mutarea nu e permisa."""
         if not self._moving or self._moveTarget is None:
             return
         gate, row, col, _ = self._grab
@@ -771,7 +700,7 @@ class CircuitView(QAbstractScrollArea):
         if role == ROLE_CONTROLLED and len(qubits) >= 2:
             self._drawControlled(painter, color, qubits, column)
             return
-        # coordonate locale: originea in centrul portii, deci desenul nu depinde de pozitia in circuit
+        # originea in centrul portii
         painter.save()
         painter.translate(self._center(qubits[0], column))
         half = self._side / 2
@@ -789,24 +718,19 @@ class CircuitView(QAbstractScrollArea):
         painter.restore()
 
     def _drawMeter(self, painter, side):
-        """Aparatul de masura, apelat cu originea in centrul portii; se muta la baza arcului."""
         radius = side * style.CIRCUIT_METER_ARC_FACTOR
         painter.save()
         painter.translate(0, side * style.CIRCUIT_METER_BASELINE_FACTOR)
         painter.setPen(style.meterPen("gate_text", side))
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        # semicercul de sus: unghiurile Qt sunt in 1/16 de grad, de la 0° (dreapta) spre 180° (stanga)
+        # unghiuri in 1/16 grad
         painter.drawArc(QRectF(-radius, -radius, 2 * radius, 2 * radius), 0, 180 * 16)
-        # acul porneste din centrul arcului; rotirea cu unghi negativ il ridica spre dreapta-sus
+        # acul
         painter.rotate(-style.CIRCUIT_METER_NEEDLE_ANGLE)
         painter.drawLine(QPointF(0, 0), QPointF(side * style.CIRCUIT_METER_NEEDLE_FACTOR, 0))
         painter.restore()
 
     def _drawControlled(self, painter, color, qubits, column):
-        """CNOT si Toffoli: puncte pe qubitii de control, ⊕ pe tinta (ultimul qubit), linie intre ele.
-
-        Coordonate locale: originea pe coloana portii, la inaltimea firului q0.
-        """
         *controls, target = qubits
         rows = sorted(qubits)
         painter.save()
@@ -827,7 +751,7 @@ class CircuitView(QAbstractScrollArea):
         for control in controls:
             painter.drawEllipse(local(control), dot, dot)
 
-        # tinta (⊕): inca o translatie, in centrul cercului
+        # tinta
         ring = self._side * style.CIRCUIT_TARGET_RADIUS_FACTOR
         painter.translate(local(target))
         painter.setPen(pen)

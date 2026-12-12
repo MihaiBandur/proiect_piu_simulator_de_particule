@@ -1,5 +1,3 @@
-# Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
-# si unde a ramas proiectul.
 import math
 from abc import ABC, abstractmethod
 from typing import List
@@ -9,10 +7,10 @@ from simulation.matrix import Matrix
 class Gate(ABC):
     NAME = ""
     SYMBOL = ""
-    ARITY = 1  # no of qubits
+    ARITY = 1  # numar de qubiti
 
     def __init__(self, qubits: List[int], column: int):
-        # pentru CNOT: [control, tinta]; pentru Toffoli: [control1, control2, tinta]
+        # controale, apoi tinta
         self._qubits: List[int] = list(qubits)
         self._column: int = column
         self._matrix: Matrix = self._createMatrix()
@@ -76,16 +74,13 @@ class CNOTGate(Gate):
     NAME, SYMBOL, ARITY = "CNOT", "CX", 2
 
     def _createMatrix(self):
-        # ordinea bazei: |control, tinta>
+        # baza |control, tinta>
         return Matrix([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 1, 0]])
 
 class ToffoliGate(Gate):
     NAME, SYMBOL, ARITY = "Toffoli", "CCX", 3
-    # not the smartest way to do it, but we roll with it --> over big subspaces number of op will be n^3,
-    # whereas on a NORMAL implementation it would be n^2 duck my life -- same for the CNOT ffs
     def _createMatrix(self):
-        # ordinea bazei: |control1, control2, tinta>; tinta se inverseaza doar cand ambele controale sunt 1,
-        # deci identitatea 8x8 cu randurile |110> (6) si |111> (7) schimbate intre ele
+        # schimba |110> cu |111>
         rows = Matrix.identity(8).values()
         rows[6], rows[7] = rows[7], rows[6]
         return Matrix(rows)
@@ -95,11 +90,10 @@ class MeasureGate(Gate):
     NAME, SYMBOL = "Măsurare", "M"
 
     def _createMatrix(self):
-        # masurarea nu este o operatie unitara; simulatorul foloseste proiectorii
+        # masurarea nu e unitara
         return None
 
     def projectors(self) -> List[Matrix]:
-        """Proiectorii pe |0> si |1> ai qubitului masurat."""
         return [Matrix([[1, 0], [0, 0]]), Matrix([[0, 0], [0, 1]])]
 
 

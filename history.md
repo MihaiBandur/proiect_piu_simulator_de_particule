@@ -13,8 +13,8 @@ Commit-urile cu mesaje vagi („modificare”, „ceva”) sunt descrise după c
 - **Tema:** simulator de circuite cuantice (până la 5 qubiți), cu interfață grafică în **Python + PySide6**.
   Repository-ul se numește încă `proiect_piu_simulator_de_particule`, de la tema inițială (vezi commit-ul `3bbcaf4`).
 - **Repository:** `github.com/MihaiBandur/proiect_piu_simulator_de_particule`, un singur branch: `main`.
-- **Ultimul commit de pe GitHub:** `d3b1ee7` (12.12.2026, Cosette), contrastul porților și diagrama ierarhiei, în [Etapa 16](#etapa-16--pregătirea-pentru-raportul-final-12-decembrie-2026-cosette).
-  Peste el există modificări necomise: restul Etapei 16 (histograma, capturile finale, curățenia).
+- **Ultimul commit de pe GitHub:** `d4150ec` (12.12.2026, Cosette), histograma, capturile finale și curățenia, în [Etapa 16](#etapa-16--pregătirea-pentru-raportul-final-12-decembrie-2026-cosette).
+  Peste el există modificări necomise: restul Etapei 16 (comentariile din cod și README-ul).
 - **Ce funcționează:** plasarea porților (H, X, Y, Z, CNOT, Toffoli, măsurare) prin clic și drag & drop, mutarea lor cu mouse-ul, ștergerea, undo/redo,
   numărul de qubiți, starea inițială |0⟩/|1⟩, Run cu histograma și tabelul de rezultate, iconițele SVG din toolbar și meniuri,
   salvarea și deschiderea circuitelor (JSON, cu verificarea fișierelor corupte), dialogul „Circuit nou”,
@@ -140,7 +140,7 @@ La începutul fiecărui fișier Python s-a adăugat comentariul:
 
 Sunt 15 fișiere. Unul dintre ele, `quantum_simulator.py`, e doar pe disc, nu și în git.
 Comentariul stă înaintea docstring-urilor, care rămân valabile. Codul nu s-a schimbat, iar testele trec în continuare (6/6).
-Fișierele Python noi primesc și ele comentariul.
+Comentariul a fost scos din toate fișierele în Etapa 16.
 
 ### Etapa 7 — Câte un task pentru fiecare membru (4 noiembrie 2026, commit `c39b602`)
 
@@ -507,7 +507,8 @@ Lucru făcut cu Claude: ultimele corecturi, capturile pentru raportul final și 
 | Commit | Data | Autor | Mesaj | Ce conține |
 | --- | --- | --- | --- | --- |
 | `d3b1ee7` | 12.12 10:29 | Cosette | Contrast mai bun la porti, Ctrl+Q pentru Iesire, diagrama ierarhiei corectata | contrastul, scurtătura și `docs/ierarhie_widgeturi.dot` |
-| necomis | 12.12 | Cosette | – | histograma, capturile, curățenia, documentele |
+| `d4150ec` | 12.12 | Cosette | Histograma la text mare, capturi pentru raportul final, curatenie | histograma, capturile, curățenia, documentele |
+| necomis | 12.12 | Cosette | – | comentariile din cod, `README.md`, corectura din `docs/secventa_run.puml` |
 
 **Contrastul porților** (`ui/style.py`, `ui/gate_palette.py`):
 - textul alb avea 3,3:1 pe albastru, 2,6:1 pe verde și 3,7:1 pe gri, iar în paleta pentru daltonism 2,25:1 pe portocaliu; recomandarea WCAG e de cel puțin 4,5:1;
@@ -534,7 +535,11 @@ Imaginea `docs/capturi/ierarhie_widgeturi.png` este încă cea veche și trebuie
 - `circuit_corupt.json` mutat din rădăcină în `docs/exemple/`; e folosit la demonstrarea mesajului de eroare;
 - `requirements.txt` conține doar PySide6, fără exemplele comentate.
 
-**Documente:** `docs/test_redimensionare.md` are dimensiunile minime măsurate din nou pe Windows și un al treilea test, pentru textul „Foarte mare”.
+**Comentariile din cod** (toate fișierele Python):
+- scoase nota pentru agenții AI (Etapa 6), docstring-urile și comentariile lungi; au rămas doar cele necesare, de cel mult 3–4 cuvinte, fără diacritice. Comentariile noi se scriu la fel;
+- codul nu s-a schimbat: structura lui (AST) a fost comparată automat înainte și după, pentru fiecare fișier.
+
+**Documente:** `README.md` scris (descriere, instalare, exemplu, structură, echipă); `docs/secventa_run.puml` folosește textul real din log („Simularea N”); `docs/test_redimensionare.md` are dimensiunile minime măsurate din nou pe Windows și un al treilea test, pentru textul „Foarte mare”.
 
 **Verificare:** `test_logic.py` 9/9, în mediul conda `piu`. Capturile au fost verificate una câte una; plasarea prin drag & drop și respingerea pe o celulă ocupată au fost făcute cu mouse-ul, în aplicația reală.
 
@@ -592,8 +597,7 @@ Toate pull-urile au fost fast-forward. La 03.12.2026, `main` local și `origin/m
 | `logs/` | fișierele de log ale sesiunilor (create la rulare, nu sunt în git) |
 | `test_logic.py` | testele logicii și ale modelului (`python test_logic.py`) |
 
-Contractele dintre componente (semnale, sloturi, formatul datelor) sunt descrise în docstring-ul de la începutul fiecărui modul:
-`circuit/circuit_model.py`, `ui/circuit_view.py`, `ui/gate_palette.py`, `ui/main_window.py`, `ui/results_view.py`, `ui/new_circuit_dialog.py`.
+Contractele dintre componente (semnale, sloturi) se văd în `diagram.uml` și în `main.py`. Descrierile lungi din docstring-uri au fost scoase în Etapa 16; se găsesc în istoricul git, la `d4150ec`.
 
 Mediul de lucru: aplicația și testele se rulează cu `.venv` din proiect (PySide6 6.12, Python 3.14), de ex. `.venv/bin/python test_logic.py`.
 Python-ul de sistem nu are PySide6, iar `numpy` nu este o dependență a proiectului.

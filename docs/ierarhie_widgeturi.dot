@@ -1,5 +1,4 @@
-// Diagrama ierarhiei de widget-uri: fereastra -> panouri -> widget-uri, cu layout-ul de la fiecare nivel.
-// Generare: dot -Tpng ierarhie_widgeturi.dot -o capturi/ierarhie_widgeturi.png
+// ierarhia de widget-uri
 digraph ierarhie_widgeturi {
     rankdir=LR;
     nodesep=0.25;
@@ -57,7 +56,6 @@ digraph ierarhie_widgeturi {
 
     central -> rootLayout;
     rootLayout -> {paletteBox rightLayout};
-    // factorii de intindere: spatiul vertical se imparte 2:1
     rightLayout -> circuitBox [label="întindere 2"];
     rightLayout -> statsBox [label="întindere 1"];
 

@@ -1,11 +1,7 @@
-# Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
-# si unde a ramas proiectul.
 from typing import List
 
 
 class Matrix:
-    """Matrice complexa simpla"""
-
     def __init__(self, values):
         self._values: List[List[complex]] = [[complex(v) for v in row] for row in values]
 
@@ -15,7 +11,6 @@ class Matrix:
 
     @staticmethod
     def fromColumn(vector) -> "Matrix":
-        """Vectorul coloana cu elementele date."""
         return Matrix([[v] for v in vector])
 
     def rowCount(self) -> int:
@@ -25,7 +20,6 @@ class Matrix:
         return len(self._values[0]) if self._values else 0
 
     def values(self) -> List[List[complex]]:
-        """O copie a elementelor, rand cu rand."""
         return [list(row) for row in self._values]
 
     def multiply(self, other: "Matrix") -> "Matrix":
@@ -42,5 +36,4 @@ class Matrix:
         )
 
     def toList(self) -> List[complex]:
-        """Pentru vectori coloana: returneaza lista de amplitudini."""
         return [row[0] for row in self._values]

@@ -1,12 +1,10 @@
-# Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
-# si unde a ramas proiectul.
 from PySide6.QtCore import QMimeData, QPoint, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QDrag, QFont, QFontMetrics, QPainter
 from PySide6.QtWidgets import QAbstractButton, QApplication, QGridLayout, QLabel, QVBoxLayout, QWidget
 
 from ui import style
 
-# tipul datelor trase din paleta; zona de circuit il accepta la drop
+# tipul MIME pentru drag
 GATE_MIME_TYPE = "application/x-quantum-gate"
 
 ROLE_SINGLE = "single"
@@ -104,7 +102,7 @@ class GateButton(QAbstractButton):
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self._dragStartPos = event.position().toPoint()
-        # implementarea din clasa de baza emite pressed() si clicked()
+        # pastreaza semnalul clicked()
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
@@ -123,7 +121,7 @@ class GateButton(QAbstractButton):
         drag.setPixmap(self.grab())
         drag.setHotSpot(QPoint(self.width() // 2, self.height() // 2))
         drag.exec(Qt.DropAction.CopyAction)
-        # dupa drag butonul nu mai primeste mouseReleaseEvent
+        # reseteaza butonul dupa drag
         self.setDown(False)
 
 
