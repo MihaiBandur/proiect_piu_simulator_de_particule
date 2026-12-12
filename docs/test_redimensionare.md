@@ -39,17 +39,17 @@ Stadiu testat: toate panourile reale (paleta cu Toffoli, zona de circuit, histog
 
 | Marime text | Dimensiune minima | Text taiat | Zona de circuit la minim |
 | --- | --- | --- | --- |
-| Normal | 573 × 506 px | – | 378 × 159 px |
-| Mare | 596 × 518 px | – | 378 × 155 px |
-| Foarte mare | 626 × 566 px | – | 378 × 151 px |
+| Normal | 565 × 516 px | – | 380 × 163 px |
+| Mare | 587 × 524 px | – | 380 × 159 px |
+| Foarte mare | 617 × 559 px | – | 380 × 177 px |
 
 Capturi: `capturi/redimensionare/redimensionare_minim_5qubiti.png` (minim, text Foarte mare) si `capturi/redimensionare/redimensionare_pornire_5qubiti.png` (fereastra de 1100 × 720 px, inainte de corectura).
 
 **Rezultate.**
 
-- Nu apare text taiat si nu se suprapun widget-uri la nicio marime de text; paleta isi pastreaza latimea calculata din continut (125, 148, respectiv 178 px).
+- Nu apare text taiat si nu se suprapun widget-uri la nicio marime de text; paleta isi pastreaza latimea calculata din continut (117, 139, respectiv 169 px).
 - Circuitul si histograma nu se taie: cand nu incap, apar bare de derulare (zona de circuit si histograma cu 32 de stari).
-- La dimensiunea minima, zona de circuit arata doar circa un qubit, restul se vede prin derulare.
+- La dimensiunea minima, zona de circuit arata doar circa doi qubiti, restul se vad prin derulare.
 - La fereastra de 1100 × 720 px, cu 5 qubiti, zona de circuit primeste 272 px in inaltime, desi are nevoie de 382 px; q4 se vede doar prin derulare. Cauza: panoul Statistics isi pastreaza mereu inaltimea preferata (circa 284 px), chiar si cand histograma are spatiu liber.
 
 **Corectura.**
@@ -61,11 +61,20 @@ Capturi: `capturi/redimensionare/redimensionare_minim_5qubiti.png` (minim, text 
 - la scalarea 150%, cu fereastra maximizata, panoul Statistics scade de la circa 400 px la circa 255 px pe ecran, iar zona de circuit primeste diferenta; spatiul ecranului nu ajunge insa pentru toti cei 5 qubiti, iar circuitul se deruleaza (vezi testul de scalare);
 - dimensiunea minima a ferestrei a ramas aceeasi, iar textul nu se taie la nicio marime.
 
-Capturi, fereastra maximizata la 150%: `capturi/raport_intermediar/figura1_fereastra.png` (inainte) si `capturi/redimensionare/redimensionare_5qubiti_dupa.png` (dupa); la 100%: `capturi/scalare/maximizat_100.png`.
+Capturi, fereastra maximizata la 150%: `capturi/redimensionare/maximizat_150_inainte.png` (inainte, cu 3 qubiti) si `capturi/redimensionare/redimensionare_5qubiti_dupa.png` (dupa); la 100%: `capturi/scalare/maximizat_100.png`.
+
+## Al treilea test: textul Foarte mare
+
+Doua probleme gasite pe Windows la textul Foarte mare, cu fereastra maximizata la scalarea 150%:
+
+- cifra din campul „Qubiti” nu se vedea: butoanele se latesc odata cu fontul, dar `QSpinBox.sizeHint()` nu tine cont de asta. Corectura: clasa `QubitSpinBox` adauga in `sizeHint()` latimea care lipseste;
+- valorile de pe axa histogramei (25%, 50%, 75%) se suprapuneau, pentru ca erau mereu cinci, oricat de mare era textul. Corectura: cand nu incap, axa arata doar 0%, 50% si 100%.
+
+Capturi: `capturi/redimensionare/spinbox_foarte_mare_inainte.png` (inainte) si `capturi/raport_final/04_daltonism_text_mare.png` (dupa).
 
 ## Concluzie
 
-Dimensiunea minima a ferestrei nu se fixeaza manual cu o valoare constanta: ea rezulta din `minimumSizeHint()`-ul panourilor si se adapteaza la marimea textului (intre 573 × 506 si 626 × 566 px).
+Dimensiunea minima a ferestrei nu se fixeaza manual cu o valoare constanta: ea rezulta din `minimumSizeHint()`-ul panourilor si se adapteaza la marimea textului (intre 565 × 516 si 617 × 559 px, masurat pe Windows, cu 5 qubiti).
 Fereastra porneste maximizata, iar la restaurare revine la dimensiunea calculata din continut (`sizeHint()`).
 
 Spatiul vertical se imparte 2:1 intre zona de circuit si panoul Statistics.

@@ -151,8 +151,12 @@ class HistogramView(QWidget):
         bottom = top + plotHeight
         self._plotRect = QRectF(left, top, plotWidth, plotHeight)
 
+        # la text mare si inaltime mica raman mai putine valori pe axa (0%, 50%, 100%), ca sa nu se suprapuna
+        tickStep = 1
+        while tickStep < style.HISTOGRAM_TICK_COUNT and tickStep * plotHeight / style.HISTOGRAM_TICK_COUNT < textHeight:
+            tickStep *= 2
         self._ticks = []
-        for k in range(style.HISTOGRAM_TICK_COUNT + 1):
+        for k in range(0, style.HISTOGRAM_TICK_COUNT + 1, tickStep):
             fraction = k / style.HISTOGRAM_TICK_COUNT
             y = bottom - fraction * plotHeight
             labelRect = QRectF(0, y - textHeight / 2, left - style.SPACING_XS, textHeight)
