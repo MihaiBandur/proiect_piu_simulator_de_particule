@@ -22,10 +22,11 @@ FONT_SCALES = [
 PALETTE_NORMAL = {
     "primary": "#2a6fdb",
     "primary_text": "#ffffff",
-    "gate_single": "#4a90e2",
-    "gate_controlled": "#2bb39b",
-    "gate_measure": "#7d8590",
+    "gate_single": "#2f74c8",
+    "gate_controlled": "#17806d",
+    "gate_measure": "#666e79",
     "gate_text": "#ffffff",
+    "gate_controlled_text": "#ffffff",
     "invalid": "#d64545",
     "highlight": "#f2b134",
 }
@@ -38,6 +39,7 @@ PALETTE_COLORBLIND = {
     "gate_controlled": "#e69f00",
     "gate_measure": "#555555",
     "gate_text": "#ffffff",
+    "gate_controlled_text": "#000000",
     "invalid": "#d55e00",
     "highlight": "#f0e442",
 }

@@ -86,7 +86,8 @@ class GateButton(QAbstractButton):
         painter.setBrush(color)
         painter.drawRoundedRect(rect, radius, radius)
 
-        painter.setPen(QColor(style.color("gate_text")))
+        textColor = "gate_controlled_text" if self._role == ROLE_CONTROLLED else "gate_text"
+        painter.setPen(QColor(style.color(textColor)))
         painter.setFont(self._labelFont(style.fontPointSize(style.FONT_SIZE_GATE)))
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, self.text())
 

@@ -66,7 +66,7 @@ class MainWindow(QMainWindow):
         self.saveAsAction = QAction("Salvează &ca...", self)
         self.saveAsAction.setShortcut(QKeySequence.StandardKey.SaveAs)
         self.exitAction = QAction("&Ieșire", self)
-        self.exitAction.setShortcut(QKeySequence.StandardKey.Quit)
+        self.exitAction.setShortcut(QKeySequence("Ctrl+Q"))
 
         self.undoAction = QAction("&Anulează", self)
         self.undoAction.setShortcut(QKeySequence.StandardKey.Undo)
