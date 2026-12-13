@@ -131,4 +131,7 @@ Makefile*
 
 
 quantum_simulator.py
-.claude/*
+.claude/*build-venv/
+
+*.sh 
+*.bat

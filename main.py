@@ -7,7 +7,12 @@ from circuit.circuit_model import CircuitModel
 from circuit.usage_log import UsageLog
 from ui.main_window import MainWindow
 
-LOG_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs")
+# in executabilul PyInstaller, __file__ e intr-un folder temporar, deci logurile stau langa .exe
+if getattr(sys, "frozen", False):
+    APP_FOLDER = os.path.dirname(sys.executable)
+else:
+    APP_FOLDER = os.path.dirname(os.path.abspath(__file__))
+LOG_FOLDER = os.path.join(APP_FOLDER, "logs")
 
 
 def connectModel(model, window):
