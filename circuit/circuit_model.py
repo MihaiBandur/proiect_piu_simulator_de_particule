@@ -25,7 +25,12 @@ Semnale:
   - qubitCountChanged(count), initialStateChanged(qubit, state)
   - modifiedChanged(modified)         -> circuitul are (sau nu mai are) modificari nesalvate
   - validationError(gate, message)    -> gate = poarta respinsa (Gate) sau None
-  - resultsReady(probabilities)       -> {stare: probabilitate}; starea e un sir de biti, cu q0 primul
+  - resultsReady(probabilities, measurements, joint)
+                                      -> probabilities = {stare: probabilitate} pentru qubiti; starea e un sir
+                                         de biti, cu q0 primul (ancilele sunt sumate);
+                                         measurements = {biti masurati: probabilitate} pentru ancile, cu a0
+                                         primul ({} fara masurari);
+                                         joint = [(biti qubiti, biti ancile, probabilitate)], doar cele nenule
   - undone(text), redone(text)        -> un pas de undo / redo efectuat; text = numele pasului (pentru logare)
   - fileSaved(path), fileOpened(path) -> fisierul a fost scris / incarcat
   - fileError(message)                -> fisierul nu a putut fi scris sau citit; circuitul ramane neschimbat
@@ -210,7 +215,7 @@ class CircuitModel(QObject):
     initialStateChanged = Signal(int, int)
     modifiedChanged = Signal(bool)
     validationError = Signal(object, str)
-    resultsReady = Signal(dict)
+    resultsReady = Signal(dict, dict, list)
     fileSaved = Signal(str)
     fileOpened = Signal(str)
     fileError = Signal(str)
@@ -397,7 +402,9 @@ class CircuitModel(QObject):
     @Slot()
     def run(self):
         result = self._simulator.simulate(self._circuit)
-        self.resultsReady.emit(result.probabilities())
+        self.resultsReady.emit(
+            result.probabilities(), result.measurementProbabilities(), result.jointProbabilities()
+        )
 
     @Slot(bool)
     def _onCleanChanged(self, clean):

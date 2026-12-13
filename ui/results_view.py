@@ -7,13 +7,21 @@ Panoul de rezultate (Statistics).
 - ResultsView: comutatorul (tab-urile Types) si QStackedWidget-ul cu histograma si tabelul.
 
 Intrari (sloturi):
-  - setResults(probabilities)  -> {stare: probabilitate}, starea ca sir de biti cu q0 primul
-                                  (formatul semnalului CircuitModel.resultsReady)
+  - setResults(probabilities, measurements=None, joint=None)
+                               -> formatul semnalului CircuitModel.resultsReady:
+                                  probabilities = {stare: probabilitate}, starea ca sir de biti cu q0 primul;
+                                  measurements = {biti masurati: probabilitate}, cu a0 primul ({} fara masurari);
+                                  joint = [(biti qubiti, biti ancile, probabilitate)], doar cele nenule
   - clearResults()             -> rezultatele nu mai corespund circuitului
   - refreshAppearance()        -> la schimbarea paletei / marimii textului
 
 Starile se afiseaza in hexa; q0 este bitul cel mai putin semnificativ (ex. 3 qubiti: "011" -> 3).
+Bitii masurati (ancilele a0, a1, ...) se afiseaza la fel, cu a0 bitul cel mai putin semnificativ.
 Vederea nu se comuta singura: utilizatorul alege histograma sau tabelul.
+
+Masurari: cand circuitul are masurari, langa tab-uri apare comutatorul histogramei, „Qubiți” sau
+„Biți măsurați” (implicit „Qubiți”), iar tabelul are o coloana cu bitii masurati si cate un rand
+pentru fiecare combinatie qubiti + biti masurati cu probabilitate nenula.
 """
 import math
 
@@ -21,8 +29,11 @@ from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QButtonGroup,
     QFrame,
+    QHBoxLayout,
     QHeaderView,
+    QRadioButton,
     QScrollArea,
     QSizePolicy,
     QStackedWidget,
@@ -228,13 +239,35 @@ class ResultsView(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._results = []
+        self._results = []          # randurile tabelului: rankResults() pe qubiti sau pe combinatii
+        self._probabilities = {}    # {biti qubiti: probabilitate}
+        self._measurements = {}     # {biti masurati: probabilitate}; gol fara masurari
+        self._joint = []            # [(biti qubiti, biti ancile, probabilitate)]
 
         # comutatorul (tab-urile Types); ordinea tab-urilor este ordinea paginilor din stiva
         self.typesTabs = QTabBar(self)
         self.typesTabs.addTab("Histogramă")
         self.typesTabs.addTab("Tabel")
         self.typesTabs.setToolTip("Alege cum vezi rezultatele: histograma sau tabelul cu valorile exacte.")
+
+        # ce arata histograma cand circuitul are masurari: qubitii sau bitii masurati (ancilele)
+        self.qubitsButton = QRadioButton("Qubiți")
+        self.qubitsButton.setToolTip("Histograma arată probabilitatea fiecărei stări a qubiților.")
+        self.measuredButton = QRadioButton("Biți măsurați")
+        self.measuredButton.setToolTip(
+            "Histograma arată probabilitatea fiecărui rezultat al măsurărilor (ancilele a0, a1, …)."
+        )
+        self.qubitsButton.setChecked(True)
+        self._histogramMode = QButtonGroup(self)
+        self._histogramMode.addButton(self.qubitsButton)
+        self._histogramMode.addButton(self.measuredButton)
+        self._histogramMode.buttonToggled.connect(lambda _button, _checked: self._updateHistogram())
+        self.histogramModeBox = QWidget()
+        modeLayout = QHBoxLayout(self.histogramModeBox)
+        modeLayout.setContentsMargins(style.SPACING_S, 0, 0, 0)
+        modeLayout.setSpacing(style.SPACING_S)
+        modeLayout.addWidget(self.qubitsButton)
+        modeLayout.addWidget(self.measuredButton)
 
         self.histogram = HistogramView()
         histogramScroll = QScrollArea()
@@ -253,40 +286,86 @@ class ResultsView(QWidget):
         self.stack.addWidget(histogramScroll)
         self.stack.addWidget(self.table)
         self.typesTabs.currentChanged.connect(self.stack.setCurrentIndex)
+        self.typesTabs.currentChanged.connect(lambda _index: self._updateModeBox())
+
+        # comutatorul histogramei sta pe acelasi rand cu tab-urile, ca sa nu ia inaltime din panou
+        tabsRow = QHBoxLayout()
+        tabsRow.setContentsMargins(0, 0, 0, 0)
+        tabsRow.setSpacing(0)
+        tabsRow.addWidget(self.typesTabs, 1)
+        tabsRow.addWidget(self.histogramModeBox)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(style.SPACING_S)
-        layout.addWidget(self.typesTabs)
+        layout.addLayout(tabsRow)
         layout.addWidget(self.stack, 1)
 
+        self._updateModeBox()
         self._fillTable()
 
     # ------------------------------------------------------------- API public
-    def setResults(self, probabilities):
-        self._results = rankResults(probabilities)
-        self.histogram.setResults(probabilities)
+    def setResults(self, probabilities, measurements=None, joint=None):
+        self._probabilities = dict(probabilities)
+        self._measurements = dict(measurements or {})
+        self._joint = list(joint or [])
+        if not self._measurements:
+            self.qubitsButton.setChecked(True)
+        self._updateModeBox()
+        self._updateHistogram()
         self._fillTable()
 
     def clearResults(self):
-        if self._results:
-            self._results = []
+        if self._probabilities:
+            self._probabilities, self._measurements, self._joint = {}, {}, []
             self.histogram.clearResults()
+            self._updateModeBox()
             self._fillTable()
 
     def refreshAppearance(self):
         self.histogram.refreshAppearance()
         self._fillTable()  # culoarea randurilor evidentiate vine din paleta activa
 
+    # ------------------------------------------------------------- histograma
+    def _showsMeasured(self):
+        return bool(self._measurements) and self.measuredButton.isChecked()
+
+    def _updateHistogram(self):
+        if not self._probabilities:
+            return
+        self.histogram.setResults(self._measurements if self._showsMeasured() else self._probabilities)
+
+    def _updateModeBox(self):
+        """Comutatorul apare doar pe tab-ul histogramei si doar cand rezultatele au masurari."""
+        self.histogramModeBox.setVisible(bool(self._measurements) and self.typesTabs.currentIndex() == 0)
+
     # ------------------------------------------------------------- tabel
+    def _tableRows(self):
+        """[(eticheta hexa, valorile qubitilor, bitii masurati sau None, probabilitate, este maxima)]."""
+        if not self._measurements:
+            return [(label, bits, None, p, best) for bits, label, p, best in rankResults(self._probabilities)]
+        # cate un rand pentru fiecare combinatie qubiti + biti masurati, cu bitii afisati ca qubitii (a0 la dreapta)
+        rows = sorted((q[::-1], a[::-1], p) for q, a, p in self._joint)
+        best = max((p for _, _, p in rows), default=0.0)
+        allEqual = min((p for _, _, p in rows), default=0.0) >= best - EQUAL_TOLERANCE
+        return [(stateLabel(q), q, a, p, not allEqual and p >= best - EQUAL_TOLERANCE) for q, a, p in rows]
+
     def _fillTable(self):
-        qubits = len(self._results[0][0]) if self._results else 0
+        rows = self._tableRows()
+        self._results = rows
+        qubits = len(rows[0][1]) if rows else 0
         valuesTitle = f"Valori q{qubits - 1}…q0" if qubits > 1 else "Valoare q0"
-        self.table.setHorizontalHeaderLabels(["Stare (hexa)", valuesTitle, "Probabilitate"])
-        self.table.setRowCount(len(self._results))
+        titles = ["Stare (hexa)", valuesTitle, "Probabilitate"]
+        if self._measurements:
+            ancillas = len(next(iter(self._measurements)))
+            titles.insert(2, f"Biți măsurați a{ancillas - 1}…a0" if ancillas > 1 else "Bit măsurat a0")
+        self.table.setColumnCount(len(titles))
+        self.table.setHorizontalHeaderLabels(titles)
+        self.table.setRowCount(len(rows))
         highlight = QColor(style.color("highlight"))
-        for row, (bits, label, p, best) in enumerate(self._results):
-            for column, text in enumerate((label, bits, f"{p:.4%}")):
+        for row, (label, bits, measured, p, best) in enumerate(rows):
+            texts = (label, bits, f"{p:.4%}") if measured is None else (label, bits, measured, f"{p:.4%}")
+            for column, text in enumerate(texts):
                 item = QTableWidgetItem(text)
                 item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 if best:

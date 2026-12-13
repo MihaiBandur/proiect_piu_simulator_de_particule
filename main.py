@@ -74,7 +74,7 @@ def connectUsageLog(log, model, window):
     model.fileError.connect(log.fileError)
     model.undone.connect(log.undone)
     model.redone.connect(log.redone)
-    model.resultsReady.connect(lambda _results: log.runFinished(model.qubitCount(), len(model.gates())))
+    model.resultsReady.connect(lambda *_results: log.runFinished(model.qubitCount(), len(model.gates())))
     window.newRequested.connect(lambda count, _states: log.note(f"Circuit nou cu {count} qubiți"))
     model.fileOpened.connect(lambda path: log.note(f"Fișier deschis: {os.path.basename(path)}"))
     model.fileSaved.connect(lambda path: log.note(f"Fișier salvat: {os.path.basename(path)}"))

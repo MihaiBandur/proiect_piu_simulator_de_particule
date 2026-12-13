@@ -10,7 +10,8 @@ interfera (ex. H, M, H da 50/50, nu |0>). Toate operatiile sunt unitare: starea 
 
 Ordinea qubitilor in vectorul de stare: q0 .. q(n-1), apoi ancilele a0 .. a(m-1), in ordinea
 masurarilor (dupa pas, apoi dupa qubit). Primul qubit este bitul cel mai semnificativ al indicelui.
-Probabilitatile rezultatului sunt doar ale qubitilor circuitului: ancilele sunt sumate.
+Rezultatul da trei distributii: a qubitilor circuitului (ancilele sumate), a bitilor masurati
+(qubitii sumati) si combinatiile qubiti + ancile cu probabilitate nenula.
 """
 from typing import List
 
@@ -18,6 +19,9 @@ from circuit.quantum_circuit import QuantumCircuit
 from circuit.gate import Gate, MeasureGate
 from .simulation_result import SimulationResult
 from .matrix import Matrix
+
+# sub aceasta probabilitate, o combinatie qubiti + ancile este considerata imposibila
+ZERO_PROBABILITY = 1e-12
 
 
 class Simulator:
@@ -41,11 +45,20 @@ class Simulator:
             else:
                 state = self.applyGate(state, gate)
 
-        # ancilele sunt ultimii m biti ai indicelui; probabilitatea unei stari a qubitilor e suma peste ele
+        # ancilele sunt ultimii m biti ai indicelui: indicele = (qubitii << m) | ancilele
         probs = {format(i, f"0{n}b"): 0.0 for i in range(2 ** n)}
+        measured = {format(i, f"0{m}b"): 0.0 for i in range(2 ** m)} if m else {}
+        joint = []
         for i, a in enumerate(state.toList()):
-            probs[format(i >> m, f"0{n}b")] += abs(a) ** 2
-        return SimulationResult(state, probs, m)
+            p = abs(a) ** 2
+            qubitBits = format(i >> m, f"0{n}b")
+            ancillaBits = format(i & ((1 << m) - 1), f"0{m}b") if m else ""
+            probs[qubitBits] += p
+            if m:
+                measured[ancillaBits] += p
+            if p > ZERO_PROBABILITY:
+                joint.append((qubitBits, ancillaBits, p))
+        return SimulationResult(state, probs, m, measured, joint)
 
     def applyGate(self, state: Matrix, gate: Gate) -> Matrix:
         return self._apply(state, gate.matrix(), gate.qubits())
