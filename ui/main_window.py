@@ -1,5 +1,3 @@
-# Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
-# si unde a ramas proiectul.
 import os
 
 from PySide6.QtCore import QSize, Qt, Signal
@@ -66,7 +64,7 @@ class MainWindow(QMainWindow):
         self.saveAsAction = QAction("Salvează &ca...", self)
         self.saveAsAction.setShortcut(QKeySequence.StandardKey.SaveAs)
         self.exitAction = QAction("&Ieșire", self)
-        self.exitAction.setShortcut(QKeySequence.StandardKey.Quit)
+        self.exitAction.setShortcut(QKeySequence("Ctrl+Q"))
 
         self.undoAction = QAction("&Anulează", self)
         self.undoAction.setShortcut(QKeySequence.StandardKey.Undo)
@@ -92,7 +90,7 @@ class MainWindow(QMainWindow):
         self.colorblindAction.setCheckable(True)
         self.colorblindAction.setStatusTip("Folosește culori ușor de deosebit pentru persoanele cu daltonism")
 
-        # o singura marime de text bifata la un moment dat
+        # o singura marime bifata
         self.fontScaleGroup = QActionGroup(self)
         self.fontScaleActions = []
         for name, scale in style.FONT_SCALES:
@@ -163,7 +161,7 @@ class MainWindow(QMainWindow):
 
         self.gatePalette = GatePalette()
         self.paletteBox = self._createPanel("Operations", self.gatePalette)
-        # Preferred, fara latime minima fixa: paleta se lateste dupa text la fonturi mari
+        # latime dupa continut
         self.paletteBox.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
 
         self.circuitView = CircuitView()
@@ -223,7 +221,7 @@ class MainWindow(QMainWindow):
         self.toolBar.setIconSize(QSize(iconSide, iconSide))
         self.runButton.setStyleSheet(style.primaryButtonQss())
 
-        # widget-urile desenate in paintEvent() citesc culorile din paleta activa la redesenare
+        # redesenare cu paleta noua
         for widget in self.findChildren(QWidget):
             widget.update()
         self.appearanceChanged.emit()
@@ -232,7 +230,7 @@ class MainWindow(QMainWindow):
         self.setWindowModified(modified)
 
     def setQubitCount(self, count):
-        # fara semnale, altfel spinbox-ul ar trimite din nou cererea catre model
+        # fara semnal catre model
         self.qubitSpin.blockSignals(True)
         self.qubitSpin.setValue(count)
         self.qubitSpin.blockSignals(False)
@@ -270,7 +268,7 @@ class MainWindow(QMainWindow):
         return self._saveTo(path)
 
     def _saveTo(self, path):
-        # modelul raspunde cu fileSaved() inainte ca emit() sa se termine, daca salvarea a reusit
+        # modelul raspunde imediat
         self._saveConfirmed = False
         self.saveRequested.emit(path)
         return self._saveConfirmed
@@ -291,7 +289,7 @@ class MainWindow(QMainWindow):
 
     def _updateWindowTitle(self):
         name = os.path.basename(self._currentFile) if self._currentFile else "Circuit nou"
-        # Qt inlocuieste [*] cu "*" cand exista modificari nesalvate
+        # [*] marcheaza modificarile
         self.setWindowTitle(f"{name}[*] - {APP_TITLE}")
 
     def _maybeSave(self):

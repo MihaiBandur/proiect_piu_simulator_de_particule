@@ -1,5 +1,3 @@
-# Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
-# si unde a ramas proiectul.
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtWidgets import (
     QComboBox,
@@ -17,20 +15,18 @@ from PySide6.QtWidgets import (
 from circuit.quantum_circuit import DEFAULT_QUBITS, MAX_QUBITS, MIN_QUBITS
 from ui import style
 
-# indexul din lista este starea initiala: 0 sau 1
+# indexul = starea initiala
 STATE_TEXTS = ["|0⟩", "|1⟩"]
 
 
 class QubitSpinBox(QSpinBox):
-    """Numărul de qubiți. Pe Windows (stilul windows11), butoanele cresc odată cu fontul,
-    iar sizeHint() din Qt nu lasă loc pentru cifră la textul „Foarte mare”."""
-
     def __init__(self, value=DEFAULT_QUBITS, parent=None):
         super().__init__(parent)
         self.setRange(MIN_QUBITS, MAX_QUBITS)
         self.setValue(value)
         self.setToolTip(f"Numărul de qubiți ai circuitului (între {MIN_QUBITS} și {MAX_QUBITS})")
 
+    # loc pentru cifra
     def _withRoomForText(self, hint):
         option = QStyleOptionSpinBox()
         self.initStyleOption(option)
@@ -80,7 +76,7 @@ class NewCircuitDialog(QDialog):
         layout.addWidget(QLabel("Circuitul nou pornește fără porți.", self))
         layout.addLayout(self._form)
         layout.addWidget(buttons)
-        # dialogul isi schimba inaltimea odata cu randurile vizibile
+        # inaltime dupa randuri
         layout.setSizeConstraint(QLayout.SizeConstraint.SetFixedSize)
 
         self.qubitSpin.valueChanged.connect(self._updateStateRows)

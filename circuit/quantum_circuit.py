@@ -1,19 +1,14 @@
-# Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
-# si unde a ramas proiectul.
 from typing import List, Optional
 
 from .qubit import Qubit
 from .gate import Gate, MeasureGate
 
-# limitele numarului de qubiti, folosite si de interfata
+# limitele circuitului
 MIN_QUBITS = 1
 MAX_QUBITS = 5
 DEFAULT_QUBITS = 3
-# pasii (coloanele) unui circuit sunt 0 .. MAX_COLUMNS - 1; limita opreste un fisier corupt
-# sa ceara o zona de circuit uriasa, iar orice circuit construit in aplicatie se poate salva si redeschide
 MAX_COLUMNS = 1000
-# fiecare masurare primeste in simulare un qubit ancila, care dubleaza vectorul de stare;
-# cu 5 qubiti si 5 masurari, simularea are 10 qubiti (1024 de amplitudini)
+# fiecare ancila dubleaza starea
 MAX_MEASUREMENTS = 5
 
 
@@ -50,7 +45,6 @@ class QuantumCircuit:
         return sum(isinstance(g, MeasureGate) for g in self._gates)
 
     def isValidGate(self, gate: Gate) -> bool:
-        """Poarta are cati qubiti cere tipul ei, distincti si existenti, pe o coloana din circuit."""
         qubits = gate.qubits()
         return (
             0 <= gate.column() < MAX_COLUMNS
@@ -60,8 +54,6 @@ class QuantumCircuit:
         )
 
     def addGate(self, gate: Gate) -> bool:
-        """Adauga poarta daca este valida, celulele sunt libere si nu depaseste MAX_MEASUREMENTS.
-        Returneaza True la succes."""
         if not self.isValidGate(gate):
             return False
         if isinstance(gate, MeasureGate) and self.measurementCount() >= MAX_MEASUREMENTS:

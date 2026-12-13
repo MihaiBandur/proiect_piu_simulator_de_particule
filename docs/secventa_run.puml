@@ -40,6 +40,6 @@ Results -> Histogram : setResults(probabilitati)
 Histogram -> Histogram : _relayout() - barele, etichetele, rezultatul maxim
 Results -> Results : _fillTable() - starea in hexa, valorile qubitilor, probabilitatea
 Model -> Log : resultsReady -> runFinished(qubitCount, gateCount)
-Log -> Log : scrie "Run N: timp de construire ...; erori: ...; undo: ..."
+Log -> Log : scrie "Simularea N: timp de construire ...; erori: ...; anulări: ..."
 
 @enduml

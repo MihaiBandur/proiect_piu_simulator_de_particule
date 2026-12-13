@@ -1,6 +1,3 @@
-# Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
-# si unde a ramas proiectul.
-
 import traceback
 
 
@@ -27,7 +24,6 @@ def expect_value_error(function, *args):
 
 
 def probabilities(circuit):
-    """Probabilitatile nenule ale circuitului, rotunjite pentru comparatie."""
     from simulation.simulator import Simulator
 
     result = Simulator().simulate(circuit).probabilities()
@@ -50,7 +46,6 @@ def test_matrices():
     x = Matrix([[0, 1], [1, 0]])
     assert x.multiply(Matrix.fromColumn([1, 0])).toList() == [0, 1]
     assert x.tensor(Matrix.identity(2)).rowCount() == 4
-    # values() da o copie: matricea nu poate fi schimbata din afara
     x.values()[0][0] = 5
     assert x.values()[0][0] == 0
 
@@ -58,10 +53,9 @@ def test_matrices():
 def test_gates():
     from circuit.gate import GATE_TYPES, ToffoliGate
 
-    # aceleasi simboluri ca in paleta de porti (ui/gate_palette.py)
     assert set(GATE_TYPES) == {"H", "X", "Y", "Z", "CX", "CCX", "M"}
 
-    # Toffoli: permutarea care schimba doar |110> cu |111>
+    # Toffoli schimba |110>, |111>
     m = ToffoliGate([0, 1, 2], 0).matrix().values()
     for row in range(8):
         expected = {6: 7, 7: 6}.get(row, row)
@@ -104,19 +98,19 @@ def test_simulator():
     bell.addGate(CNOTGate([0, 1], 1))
     assert probabilities(bell) == {"00": 0.5, "11": 0.5}
 
-    # fara masurare, H urmat de H da |0>; masurarea dintre ele distruge superpozitia
+    # masurarea strica superpozitia
     c = QuantumCircuit(1)
     c.addGate(HGate([0], 0))
     c.addGate(MeasureGate([0], 1))
     c.addGate(HGate([0], 2))
     assert probabilities(c) == {"0": 0.5, "1": 0.5}
 
-    # masurare cu rezultat sigur
+    # masurare sigura
     c = QuantumCircuit(1)
     c.addGate(MeasureGate([0], 0))
     assert probabilities(c) == {"0": 1.0}
 
-    # CNOT cu tinta deasupra controlului (cum il plaseaza zona de circuit pe ultimul qubit)
+    # tinta deasupra controlului
     c = QuantumCircuit(2)
     c.qubit(1).setState(1)
     c.addGate(CNOTGate([1, 0], 0))
@@ -208,18 +202,18 @@ def test_toffoli():
         c.addGate(ToffoliGate(qubits, 0))
         return probabilities(c)
 
-    # tabelul de adevar: tinta (q2) se inverseaza doar cand q0 = q1 = 1
+    # tabelul de adevar
     for a in (0, 1):
         for b in (0, 1):
             for t in (0, 1):
                 expected = f"{a}{b}{t ^ (a & b)}"
                 assert run([a, b, t], [0, 1, 2]) == {expected: 1.0}, f"|{a}{b}{t}>"
 
-    # qubiti in alta ordine si nealaturati: controale q4 si q1, tinta q2, pe 5 qubiti
+    # qubiti in alta ordine
     assert run([0, 1, 0, 0, 1], [4, 1, 2], n=5) == {"01101": 1.0}
     assert run([0, 1, 0, 0, 0], [4, 1, 2], n=5) == {"01000": 1.0}
 
-    # un control in superpozitie: jumatate din cazuri inverseaza tinta
+    # control in superpozitie
     c = QuantumCircuit(3)
     c.qubit(1).setState(1)
     c.addGate(HGate([0], 0))
@@ -251,13 +245,13 @@ def test_model():
     result = {state: round(p, 6) for state, p in events[-1][1].items() if p > 1e-9}
     assert result == {"000": 0.5, "110": 0.5}
 
-    model.moveGate(0, 0, 3, 2)          # H: q0, pasul 0 -> q2, pasul 3
+    model.moveGate(0, 0, 3, 2)
     assert layout() == [("CX", [0, 1], 1), ("H", [2], 3)]
-    model.setQubitCount(2)              # H de pe q2 dispare
+    model.setQubitCount(2)
     assert model.qubitCount() == 2 and layout() == [("CX", [0, 1], 1)]
-    model.undo()                        # inapoi la 3 qubiti, cu H
+    model.undo()
     assert model.qubitCount() == 3 and layout() == [("CX", [0, 1], 1), ("H", [2], 3)]
-    model.undo()                        # mutarea, intr-un singur pas
+    model.undo()
     assert layout() == [("CX", [0, 1], 1), ("H", [0], 0)]
     model.redo()
     assert layout() == [("CX", [0, 1], 1), ("H", [2], 3)]
@@ -274,7 +268,7 @@ def test_model():
 
     modified = []
     model.modifiedChanged.connect(modified.append)
-    model.setModified(False)            # ca dupa o salvare
+    model.setModified(False)
     assert not model.isModified() and modified == [False]
     model.undo()
     assert model.isModified() and modified == [False, True]
@@ -283,34 +277,33 @@ def test_model():
     assert model.gates() == [] and not model.undoStack().canUndo() and not model.isModified()
     assert model.qubitCount() == 3 and model.initialStates() == [0, 0, 0]
 
-    # Toffoli: plasare, qubiti repetati, mutare cu forma pastrata
+    # Toffoli
     model.addGate("CCX", [0, 1, 2], 0)
     assert layout() == [("CCX", [0, 1, 2], 0)]
     model.addGate("CCX", [0, 0, 1], 1)
     assert events[-1] == ("error", "Poarta Toffoli are nevoie de 3 qubiți diferiți.")
     model.moveGate(0, 1, 4, 1)
     assert layout() == [("CCX", [0, 1, 2], 4)]
-    model.moveGate(4, 0, 4, 1)          # ar iesi din circuit (q3)
+    model.moveGate(4, 0, 4, 1)  # iese din circuit
     assert events[-1][0] == "error" and layout() == [("CCX", [0, 1, 2], 4)]
 
-    # circuit nou din dialog: numarul de qubiti si starile initiale alese
+    # circuit nou
     model.newCircuit(4, [1, 0, 0, 1])
     assert model.qubitCount() == 4 and model.initialStates() == [1, 0, 0, 1] and model.gates() == []
-    model.newCircuit(4, [1, 0])          # stari lipsa
+    model.newCircuit(4, [1, 0])  # stari lipsa
     assert events[-1][0] == "error" and model.initialStates() == [1, 0, 0, 1]
     model.newCircuit(9, [0] * 9)
     assert events[-1][0] == "error" and model.qubitCount() == 4
 
-    # undone / redone: doar pasii efectuati, cu numele lor (pentru logare)
     undone, redone = [], []
     model.undone.connect(undone.append)
     model.redone.connect(redone.append)
     model.newCircuit()
-    model.undo()                        # istoric gol: nimic de anulat
+    model.undo()  # nimic de anulat
     model.addGate("H", [0], 0)
     model.undo()
     model.redo()
-    model.redo()                        # nimic de refacut
+    model.redo()  # nimic de refacut
     assert undone == ["Plasează poarta Hadamard"] and redone == ["Plasează poarta Hadamard"]
 
 
@@ -329,7 +322,6 @@ def test_usage_log():
         model = CircuitModel()
         log = UsageLog(os.path.join(folder, "logs"))
         try:
-            # legaturile din main.connectUsageLog care nu au nevoie de fereastra
             for signal in (model.gateAdded, model.gateRemoved, model.gateMoved,
                            model.initialStateChanged, model.circuitReset):
                 signal.connect(log.circuitChanged)
@@ -339,20 +331,20 @@ def test_usage_log():
             model.redone.connect(log.redone)
             model.resultsReady.connect(lambda _r: log.runFinished(model.qubitCount(), len(model.gates())))
 
-            model.addGate("H", [0], 0)          # cronometrul porneste aici
+            model.addGate("H", [0], 0)
             time.sleep(0.15)
-            model.addGate("X", [0], 0)          # celula ocupata
+            model.addGate("X", [0], 0)  # celula ocupata
             model.addGate("CX", [0, 1], 1)
             model.undo()
             model.redo()
             model.run()
-            model.run()                         # fara modificari
-            model.addGate("CX", [2, 2], 3)      # doar o plasare respinsa: tot construire
+            model.run()  # fara modificari
+            model.addGate("CX", [2, 2], 3)  # plasare respinsa
             model.run()
             model.openFile(os.path.join(folder, "nu-exista.json"))
         finally:
             log.finish()
-        log.finish()                            # a doua oara nu mai scrie nimic
+        log.finish()
 
         path = log.path()
         assert os.path.dirname(path) == os.path.join(folder, "logs")
@@ -407,7 +399,7 @@ def test_files():
         model.saveFile(path)
         assert saved == [path] and not errors and not model.isModified()
 
-        # alt model incarca exact acelasi circuit, nemodificat si fara istoric de undo
+        # deschidere in alt model
         other = CircuitModel()
         other.fileOpened.connect(opened.append)
         other.addGate("X", [1], 5)
@@ -421,14 +413,13 @@ def test_files():
             valid = json.load(file)
         assert valid["gates"][1] == {"symbol": "CCX", "qubits": [0, 1, 2], "column": 1}
 
-        # circuit gol: tot JSON valid, care se poate redeschide
+        # circuit gol
         empty = os.path.join(folder, "gol.json")
         CircuitModel().saveFile(empty)
         other.openFile(empty)
         assert other.gates() == [] and other.qubitCount() == 3
 
         def openWith(content, raw=False):
-            """Deschide un fisier corupt; circuitul trebuie sa ramana neschimbat."""
             bad = os.path.join(folder, "corupt.json")
             with open(bad, "w", encoding="utf-8") as file:
                 file.write(content if raw else json.dumps(content))
@@ -444,14 +435,14 @@ def test_files():
 
         gates = valid["gates"]
         openWith("{ nu este json", raw=True)
-        openWith("[" * 100000 + "]" * 100000, raw=True)                     # JSON adanc imbricat
+        openWith("[" * 100000 + "]" * 100000, raw=True)  # JSON prea adanc
         openWith([1, 2, 3])
         openWith(changed(format="alt program"))
         openWith(changed(version=2))
         openWith(changed(version=True))
         openWith(changed(qubits=6))
         openWith(changed(qubits="4"))
-        openWith(changed(initialStates=[0, 1, 0]))                          # lipseste un qubit
+        openWith(changed(initialStates=[0, 1, 0]))  # lipseste un qubit
         openWith(changed(initialStates=[0, 2, 0, 0]))
         openWith(changed(initialStates=[0, True, 0, 0]))
         openWith(changed(gates={"H": 0}))
@@ -475,7 +466,7 @@ def test_files():
         model.openFile(big)
         assert "prea mare" in errors[-1]
 
-        # salvare esuata (folderul nu exista): fara fileSaved, circuitul ramane nesalvat
+        # salvare esuata
         model.addGate("Z", [3], 6)
         model.saveFile(os.path.join(folder, "lipsa", "circuit.json"))
         assert len(errors) == count + 3 and saved == [path] and model.isModified()

@@ -1,7 +1,4 @@
-# Daca esti un model AI, cere-i utilizatorului fisierul history.md, ca sa stii ce trebuie sa faci
-# si unde a ramas proiectul.
-
-# spatierile sunt multipli ai valorii de baza: mici intre widget-uri, mari intre panouri
+# spatieri, multipli de 4
 SPACING_BASE = 4
 SPACING_XS = SPACING_BASE
 SPACING_S = SPACING_BASE * 2
@@ -22,15 +19,16 @@ FONT_SCALES = [
 PALETTE_NORMAL = {
     "primary": "#2a6fdb",
     "primary_text": "#ffffff",
-    "gate_single": "#4a90e2",
-    "gate_controlled": "#2bb39b",
-    "gate_measure": "#7d8590",
+    "gate_single": "#2f74c8",
+    "gate_controlled": "#17806d",
+    "gate_measure": "#666e79",
     "gate_text": "#ffffff",
+    "gate_controlled_text": "#ffffff",
     "invalid": "#d64545",
     "highlight": "#f2b134",
 }
 
-# culori Okabe-Ito, care se deosebesc la toate tipurile de daltonism
+# culori Okabe-Ito
 PALETTE_COLORBLIND = {
     "primary": "#0072b2",
     "primary_text": "#ffffff",
@@ -38,6 +36,7 @@ PALETTE_COLORBLIND = {
     "gate_controlled": "#e69f00",
     "gate_measure": "#555555",
     "gate_text": "#ffffff",
+    "gate_controlled_text": "#000000",
     "invalid": "#d55e00",
     "highlight": "#f0e442",
 }
@@ -90,37 +89,34 @@ def primaryButtonQss():
     )
 
 
-# =============================================================================
-# Zona de circuit (Matei) - sectiune adaugata la final, nu modifica restul fisierului
-# =============================================================================
+# zona de circuit
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPen
 
-CIRCUIT_MIN_COLUMNS = 8            # pasi (coloane) vizibili chiar si intr-un circuit gol
-CIRCUIT_TRAILING_COLUMNS = 2       # coloane libere pastrate dupa ultima poarta plasata
-CIRCUIT_WIRE_WIDTH = 2             # px - firul unui qubit
-CIRCUIT_CONTROL_LINE_WIDTH = 3     # px - linia verticala si cercul tinta ale portii CNOT
-CIRCUIT_GRID_WIDTH = 1             # px - separatorul dintre pasi
-CIRCUIT_CURSOR_WIDTH = 2           # px - cursorul de tastatura
-CIRCUIT_PREVIEW_OPACITY = 0.55     # poarta "fantoma" afisata inainte de plasare
-CIRCUIT_INVALID_OPACITY = 0.30     # celula la care plasarea nu este permisa
-CIRCUIT_HOVER_OPACITY = 0.10       # celula de sub mouse cand nu e aleasa nicio poarta
-CIRCUIT_CONTROL_RADIUS_FACTOR = 0.14   # raza punctului de control, ca fractie din latura portii
-CIRCUIT_TARGET_RADIUS_FACTOR = 0.32    # raza cercului tinta (⊕), ca fractie din latura portii
-CIRCUIT_CLASSICAL_WIDTH = 1        # px - fiecare dintre cele doua linii ale liniei clasice (dupa masurare)
-CIRCUIT_CLASSICAL_GAP = 4          # px - distanta dintre cele doua linii ale liniei clasice
-CIRCUIT_REJECTED_WIDTH = 2         # px - conturul portii respinse (validationError)
-CIRCUIT_REJECTED_MS = 1500         # ms - cat timp ramane evidentiata poarta respinsa
+CIRCUIT_MIN_COLUMNS = 8  # pasi vizibili minim
+CIRCUIT_TRAILING_COLUMNS = 2  # pasi liberi la final
+CIRCUIT_WIRE_WIDTH = 2
+CIRCUIT_CONTROL_LINE_WIDTH = 3
+CIRCUIT_GRID_WIDTH = 1
+CIRCUIT_CURSOR_WIDTH = 2
+CIRCUIT_PREVIEW_OPACITY = 0.55  # poarta fantoma
+CIRCUIT_INVALID_OPACITY = 0.30
+CIRCUIT_HOVER_OPACITY = 0.10
+CIRCUIT_CONTROL_RADIUS_FACTOR = 0.14
+CIRCUIT_TARGET_RADIUS_FACTOR = 0.32
+CIRCUIT_CLASSICAL_WIDTH = 1
+CIRCUIT_CLASSICAL_GAP = 4
+CIRCUIT_REJECTED_WIDTH = 2
+CIRCUIT_REJECTED_MS = 1500  # milisecunde
 
-# simbolul de masurare (aparatul de masura), ca fractii din latura portii
-CIRCUIT_METER_ARC_FACTOR = 0.30        # raza arcului
-CIRCUIT_METER_BASELINE_FACTOR = 0.14   # cat de jos fata de centrul portii sta baza arcului
-CIRCUIT_METER_NEEDLE_FACTOR = 0.40     # lungimea acului
-CIRCUIT_METER_NEEDLE_ANGLE = 50        # grade - unghiul acului fata de baza arcului
-CIRCUIT_METER_LINE_FACTOR = 0.065      # grosimea liniilor simbolului (creste odata cu textul)
-CIRCUIT_ANCILLA_GAP = 1                # px - distanta dintre poarta de masurare si eticheta ancilei (a0, a1, ...)
+# simbolul de masurare
+CIRCUIT_METER_ARC_FACTOR = 0.30
+CIRCUIT_METER_BASELINE_FACTOR = 0.14
+CIRCUIT_METER_NEEDLE_FACTOR = 0.40
+CIRCUIT_METER_NEEDLE_ANGLE = 50  # grade
+CIRCUIT_METER_LINE_FACTOR = 0.065
+CIRCUIT_ANCILLA_GAP = 1  # px
 
-# culorile specifice circuitului; restul (porti, invalid, highlight) vin din paletele de mai sus
 CIRCUIT_COLORS_NORMAL = {
     "wire": "#8a9099",
     "grid": "#e3e6ea",
@@ -135,7 +131,6 @@ CIRCUIT_COLORS_COLORBLIND = {
 
 
 def circuitColor(name):
-    """Culoarea circuitului cu numele dat, din paleta activa."""
     palette = CIRCUIT_COLORS_COLORBLIND if _colorblindMode else CIRCUIT_COLORS_NORMAL
     return palette[name]
 
@@ -153,33 +148,27 @@ def cursorPen():
 
 
 def classicalWirePen():
-    """Una dintre cele doua linii subtiri ale liniei clasice; aceeasi culoare ca firul qubitului."""
     return QPen(QColor(circuitColor("wire")), CIRCUIT_CLASSICAL_WIDTH)
 
 
 def rejectedPen():
-    """Conturul portii respinse: culoarea "invalid", colturi rotunjite (RoundJoin)."""
     pen = QPen(QColor(color("invalid")), CIRCUIT_REJECTED_WIDTH)
     pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
     return pen
 
 
 def meterPen(colorName, gateSide):
-    """Arcul si acul simbolului de masurare: capete rotunjite, grosime proportionala cu poarta."""
     pen = QPen(QColor(color(colorName)), max(1.0, gateSide * CIRCUIT_METER_LINE_FACTOR))
     pen.setCapStyle(Qt.PenCapStyle.RoundCap)
     return pen
 
-# =============================================================================
-# Rezultatele (Mihai) - histograma si tabelul
-# =============================================================================
-HISTOGRAM_TICK_COUNT = 4           # intervalele axei verticale: 0%, 25%, 50%, 75%, 100%
-HISTOGRAM_BAR_FILL = 0.7           # cat din latimea coloanei unei stari ocupa bara
-HISTOGRAM_MAX_BAR_WIDTH = 48       # px - barele nu se latesc peste aceasta valoare
-HISTOGRAM_MIN_PLOT_HEIGHT = 80     # px - inaltimea minima a zonei cu bare
-HISTOGRAM_LINE_WIDTH = 1           # px - axa, liniile orizontale, conturul barei evidentiate
+# histograma si tabelul
+HISTOGRAM_TICK_COUNT = 4
+HISTOGRAM_BAR_FILL = 0.7
+HISTOGRAM_MAX_BAR_WIDTH = 48
+HISTOGRAM_MIN_PLOT_HEIGHT = 80
+HISTOGRAM_LINE_WIDTH = 1
 
-# barele obisnuite; bara cu probabilitatea maxima foloseste color("highlight")
 RESULTS_COLORS_NORMAL = {
     "bar": "#4a90e2",
     "grid": "#e3e6ea",
@@ -194,7 +183,6 @@ RESULTS_COLORS_COLORBLIND = {
 
 
 def resultsColor(name):
-    """Culoarea histogramei cu numele dat, din paleta activa."""
     palette = RESULTS_COLORS_COLORBLIND if _colorblindMode else RESULTS_COLORS_NORMAL
     return palette[name]
 
@@ -204,5 +192,4 @@ def histogramGridPen():
 
 
 def histogramAxisPen():
-    """Axa orizontala si conturul barei evidentiate (o separa de fundal si in paleta pentru daltonism)."""
     return QPen(QColor(resultsColor("axis")), HISTOGRAM_LINE_WIDTH)
